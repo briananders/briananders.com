@@ -621,7 +621,7 @@
   },
   "og/music.avif": {
     "source": "og/music.jpg",
-    "sha256": "80ead8d48b7b12ee"
+    "sha256": "8e546fd32772c9fd"
   },
   "og/music/listening-history.avif": {
     "source": "og/music/listening-history.jpg",
@@ -631,17 +631,21 @@
     "source": "og/music/music-news.jpg",
     "sha256": "48fb97e061314c47"
   },
-  "og/music/show/2006-06-21-bonner-springs.avif": {
-    "source": "og/music/show/2006-06-21-bonner-springs.jpg",
-    "sha256": "38c324d184635da7"
+  "og/music/show/2006-04-16-west-des-moines.avif": {
+    "source": "og/music/show/2006-04-16-west-des-moines.jpg",
+    "sha256": "243f4594ecced989"
+  },
+  "og/music/show/2006-06-19-bonner-springs.avif": {
+    "source": "og/music/show/2006-06-19-bonner-springs.jpg",
+    "sha256": "e1bcaf6beb698b96"
   },
   "og/music/show/2007-03-06-west-des-moines.avif": {
     "source": "og/music/show/2007-03-06-west-des-moines.jpg",
-    "sha256": "cdb7ad8c246d31c8"
+    "sha256": "c939716e0b76e2e8"
   },
   "og/music/show/2007-07-28-lamoni.avif": {
     "source": "og/music/show/2007-07-28-lamoni.jpg",
-    "sha256": "cf9865aa8063902c"
+    "sha256": "d037070e0009560e"
   },
   "og/music/show/2007-10-15-kansas-city.avif": {
     "source": "og/music/show/2007-10-15-kansas-city.jpg",
@@ -653,19 +657,19 @@
   },
   "og/music/show/2008-11-06-kansas-city.avif": {
     "source": "og/music/show/2008-11-06-kansas-city.jpg",
-    "sha256": "71ecd4bc71ddea00"
+    "sha256": "0178ccee37e45c05"
   },
   "og/music/show/2009-08-04-bonner-springs.avif": {
     "source": "og/music/show/2009-08-04-bonner-springs.jpg",
-    "sha256": "3c4163be83c2eee9"
+    "sha256": "0c72143cc08558bc"
   },
   "og/music/show/2009-09-04-bonner-springs.avif": {
     "source": "og/music/show/2009-09-04-bonner-springs.jpg",
     "sha256": "2cfc7e35075cb3c4"
   },
-  "og/music/show/2009-10-22-ben-folds.avif": {
-    "source": "og/music/show/2009-10-22-ben-folds.jpg",
-    "sha256": "bf5250772763d1f3"
+  "og/music/show/2009-10-26-lawrence.avif": {
+    "source": "og/music/show/2009-10-26-lawrence.jpg",
+    "sha256": "401a1c8f2a4fbed8"
   },
   "og/music/show/2010-02-03-west-des-moines.avif": {
     "source": "og/music/show/2010-02-03-west-des-moines.jpg",
@@ -681,7 +685,7 @@
   },
   "og/music/show/2011-04-04-west-des-moines.avif": {
     "source": "og/music/show/2011-04-04-west-des-moines.jpg",
-    "sha256": "86fa4a513575d2db"
+    "sha256": "d54762cc069d9538"
   },
   "og/music/show/2011-04-10-west-des-moines.avif": {
     "source": "og/music/show/2011-04-10-west-des-moines.jpg",
@@ -691,9 +695,13 @@
     "source": "og/music/show/2011-09-08-des-moines.jpg",
     "sha256": "054da6debcd57639"
   },
+  "og/music/show/2012-07-21-lamoni.avif": {
+    "source": "og/music/show/2012-07-21-lamoni.jpg",
+    "sha256": "8ba91232152b3b40"
+  },
   "og/music/show/2013-08-28-san-francisco.avif": {
     "source": "og/music/show/2013-08-28-san-francisco.jpg",
-    "sha256": "db1fa780ca042bef"
+    "sha256": "3f5d4a08ce579a9b"
   },
   "og/music/show/2013-10-12-los-angeles.avif": {
     "source": "og/music/show/2013-10-12-los-angeles.jpg",
@@ -731,6 +739,10 @@
     "source": "og/music/show/2022-02-24-los-angeles.jpg",
     "sha256": "3a36e5f25f2f586f"
   },
+  "og/music/show/2022-02-27-los-angeles.avif": {
+    "source": "og/music/show/2022-02-27-los-angeles.jpg",
+    "sha256": "48b04d92cf920ee9"
+  },
   "og/music/show/2022-05-06-oakland.avif": {
     "source": "og/music/show/2022-05-06-oakland.jpg",
     "sha256": "3d734613f079425a"
@@ -739,17 +751,17 @@
     "source": "og/music/show/2022-07-29-santa-clara.jpg",
     "sha256": "817b7689c296c448"
   },
+  "og/music/show/2022-08-16-san-francisco.avif": {
+    "source": "og/music/show/2022-08-16-san-francisco.jpg",
+    "sha256": "1e6c11312c20a7f2"
+  },
   "og/music/show/2022-09-03-morrison.avif": {
     "source": "og/music/show/2022-09-03-morrison.jpg",
     "sha256": "a073f5748f2beb56"
   },
-  "og/music/show/2022-10-05-oakland.avif": {
-    "source": "og/music/show/2022-10-05-oakland.jpg",
-    "sha256": "3e5f682e7a974241"
-  },
   "og/music/show/2022-10-09-sacramento.avif": {
     "source": "og/music/show/2022-10-09-sacramento.jpg",
-    "sha256": "5aeb939a652a72b1"
+    "sha256": "7d6689c548ee7e69"
   },
   "og/music/show/2023-10-11-paso-robles.avif": {
     "source": "og/music/show/2023-10-11-paso-robles.jpg",
@@ -769,15 +781,27 @@
   },
   "og/music/show/2024-10-20-las-vegas.avif": {
     "source": "og/music/show/2024-10-20-las-vegas.jpg",
-    "sha256": "9919a57e86d36351"
+    "sha256": "847e470070685fa9"
   },
   "og/music/show/2024-10-29-los-angeles.avif": {
     "source": "og/music/show/2024-10-29-los-angeles.jpg",
     "sha256": "c52c27eba50e8e34"
   },
+  "og/music/show/2025-04-13-st-louis.avif": {
+    "source": "og/music/show/2025-04-13-st-louis.jpg",
+    "sha256": "2c63e97ae4c6a4d0"
+  },
   "og/music/show/2025-07-07-long-beach.avif": {
     "source": "og/music/show/2025-07-07-long-beach.jpg",
     "sha256": "73af003e952fcebb"
+  },
+  "og/music/show/2025-09-18-inglewood.avif": {
+    "source": "og/music/show/2025-09-18-inglewood.jpg",
+    "sha256": "8bc087f244f1f6d3"
+  },
+  "og/music/show/2025-10-03-south-lake-tahoe.avif": {
+    "source": "og/music/show/2025-10-03-south-lake-tahoe.jpg",
+    "sha256": "112fd9b9778d0cd9"
   },
   "og/music/show/2026-03-01-los-angeles.avif": {
     "source": "og/music/show/2026-03-01-los-angeles.jpg",

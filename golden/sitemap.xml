@@ -337,8 +337,26 @@
     <changefreq>yearly</changefreq>
   </url>
   <url>
+    <loc>https://briananders.com/music/show/2025-10-03-south-lake-tahoe/</loc>
+    <lastmod>2025-10-03</lastmod>
+    <priority>0.7</priority>
+    <changefreq>yearly</changefreq>
+  </url>
+  <url>
+    <loc>https://briananders.com/music/show/2025-09-18-inglewood/</loc>
+    <lastmod>2025-09-18</lastmod>
+    <priority>0.7</priority>
+    <changefreq>yearly</changefreq>
+  </url>
+  <url>
     <loc>https://briananders.com/music/show/2025-07-07-long-beach/</loc>
     <lastmod>2025-07-07</lastmod>
+    <priority>0.7</priority>
+    <changefreq>yearly</changefreq>
+  </url>
+  <url>
+    <loc>https://briananders.com/music/show/2025-04-13-st-louis/</loc>
+    <lastmod>2025-04-13</lastmod>
     <priority>0.7</priority>
     <changefreq>yearly</changefreq>
   </url>
@@ -385,14 +403,14 @@
     <changefreq>yearly</changefreq>
   </url>
   <url>
-    <loc>https://briananders.com/music/show/2022-10-05-oakland/</loc>
-    <lastmod>2022-10-05</lastmod>
+    <loc>https://briananders.com/music/show/2022-09-03-morrison/</loc>
+    <lastmod>2022-09-03</lastmod>
     <priority>0.7</priority>
     <changefreq>yearly</changefreq>
   </url>
   <url>
-    <loc>https://briananders.com/music/show/2022-09-03-morrison/</loc>
-    <lastmod>2022-09-03</lastmod>
+    <loc>https://briananders.com/music/show/2022-08-16-san-francisco/</loc>
+    <lastmod>2022-08-16</lastmod>
     <priority>0.7</priority>
     <changefreq>yearly</changefreq>
   </url>
@@ -405,6 +423,12 @@
   <url>
     <loc>https://briananders.com/music/show/2022-05-06-oakland/</loc>
     <lastmod>2022-05-06</lastmod>
+    <priority>0.7</priority>
+    <changefreq>yearly</changefreq>
+  </url>
+  <url>
+    <loc>https://briananders.com/music/show/2022-02-27-los-angeles/</loc>
+    <lastmod>2022-02-27</lastmod>
     <priority>0.7</priority>
     <changefreq>yearly</changefreq>
   </url>
@@ -469,6 +493,12 @@
     <changefreq>yearly</changefreq>
   </url>
   <url>
+    <loc>https://briananders.com/music/show/2012-07-21-lamoni/</loc>
+    <lastmod>2012-07-21</lastmod>
+    <priority>0.7</priority>
+    <changefreq>yearly</changefreq>
+  </url>
+  <url>
     <loc>https://briananders.com/music/show/2011-09-08-des-moines/</loc>
     <lastmod>2011-09-08</lastmod>
     <priority>0.7</priority>
@@ -505,8 +535,8 @@
     <changefreq>yearly</changefreq>
   </url>
   <url>
-    <loc>https://briananders.com/music/show/2009-10-22-ben-folds/</loc>
-    <lastmod>2009-10-22</lastmod>
+    <loc>https://briananders.com/music/show/2009-10-26-lawrence/</loc>
+    <lastmod>2009-10-26</lastmod>
     <priority>0.7</priority>
     <changefreq>yearly</changefreq>
   </url>
@@ -553,8 +583,14 @@
     <changefreq>yearly</changefreq>
   </url>
   <url>
-    <loc>https://briananders.com/music/show/2006-06-21-bonner-springs/</loc>
-    <lastmod>2006-06-21</lastmod>
+    <loc>https://briananders.com/music/show/2006-06-19-bonner-springs/</loc>
+    <lastmod>2006-06-19</lastmod>
+    <priority>0.7</priority>
+    <changefreq>yearly</changefreq>
+  </url>
+  <url>
+    <loc>https://briananders.com/music/show/2006-04-16-west-des-moines/</loc>
+    <lastmod>2006-04-16</lastmod>
     <priority>0.7</priority>
     <changefreq>yearly</changefreq>
   </url>

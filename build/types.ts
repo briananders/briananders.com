@@ -80,14 +80,35 @@ export interface MusicConcertArchive {
 
 export interface MusicBandNote {
   band: string;
+  websiteUrl?: string;
   note: string;
+}
+
+export interface MusicYoutubeVideo {
+  id: string;
+  title: string;
+  description: string;
+  channelName: string;
+  channelUrl: string;
+  recordedNote?: string;
+}
+
+export interface MusicSetlistTrack {
+  title: string;
+  note?: string;
+  video?: MusicYoutubeVideo;
 }
 
 export interface MusicBand {
   name: string;
+  websiteUrl?: string;
   note?: string;
   setlistUrl?: string;
   setlistLabel?: string;
+  setlistScope?: 'show' | 'tour' | 'year';
+  setlistNote?: string;
+  tracks?: MusicSetlistTrack[];
+  videos?: MusicYoutubeVideo[];
 }
 
 export interface MusicReference {
@@ -117,6 +138,7 @@ export interface PageFrontMatter {
   tourHistory?: string[];
   bandNotes?: MusicBandNote[];
   bands?: MusicBand[];
+  videos?: MusicYoutubeVideo[];
   references?: MusicReference[];
   flagged?: boolean;
   flagNote?: string;

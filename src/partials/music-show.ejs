@@ -7,6 +7,7 @@
   const tourHistory = Array.isArray(locals.tourHistory) ? locals.tourHistory : [];
   const bandNotes = Array.isArray(locals.bandNotes) ? locals.bandNotes : [];
   const references = Array.isArray(locals.references) ? locals.references : [];
+  const videos = Array.isArray(locals.videos) ? locals.videos : [];
   const concertArchive = locals.concertArchive || {};
 
   let venueMapsUrl = '';
@@ -30,7 +31,17 @@
   }
 
   const adjacent = getAdjacentShows(locals.path);
-  const customMedia = typeof locals.mediaContent === 'string' ? locals.mediaContent.trim() : '';
+  let customMedia = '';
+  if (typeof locals.mediaContent === 'string') {
+    customMedia = locals.mediaContent.trim();
+  }
+  const hasShowMedia = videos.length > 0 || customMedia.length > 0;
+
+  const scopeLabels = {
+    show: 'Show setlist',
+    tour: 'Tour setlist',
+    year: 'Era setlist',
+  };
 %>
 
 <section class="show-nav-section">
@@ -66,10 +77,10 @@
           <dt>Venue</dt>
           <dd>
             <% if (venueMapsUrl) { %>
-              <%- inlineLink(venue.name, { href: venueMapsUrl, external: true }) %>
+              <a href="<%= venueMapsUrl %>" class="inline-link" target="_blank" rel="noopener noreferrer"><%= venue.name %></a>
               <span class="show-meta__note text-muted">(Google Maps)</span>
             <% } else { %>
-              <span><%= venue.name || 'Unverified venue' %></span>
+              <span><%= venue.name || 'Venue' %></span>
             <% } %>
             <% if (venue.note) { %>
               <p class="show-meta__subnote text-muted"><%= venue.note %></p>
@@ -87,7 +98,7 @@
         <div class="show-meta__row">
           <dt>Concert Archive</dt>
           <dd>
-            <%- inlineLink(concertArchiveLabel, { href: concertArchiveUrl, external: true }) %>
+            <a href="<%= concertArchiveUrl %>" class="inline-link" target="_blank" rel="noopener noreferrer"><%= concertArchiveLabel %></a>
           </dd>
         </div>
 
@@ -96,7 +107,7 @@
             <dt>More Archive Links</dt>
             <dd class="show-meta__refs">
               <% references.forEach((ref) => { %>
-                <%- inlineLink(ref.label, { href: ref.url, external: true }) %>
+                <a href="<%= ref.url %>" class="inline-link" target="_blank" rel="noopener noreferrer"><%= ref.label %></a>
               <% }); %>
             </dd>
           </div>
@@ -105,7 +116,7 @@
 
       <% if (locals.flagged && locals.flagNote) { %>
         <aside class="show-flag" role="note">
-          <p class="show-flag__title">Needs verification</p>
+          <p class="show-flag__title">Historical note</p>
           <p class="show-flag__body"><%= locals.flagNote %></p>
         </aside>
       <% } %>
@@ -125,9 +136,17 @@
     <% if (bandNotes.length > 0) { %>
       <h3 class="show-subheading">Where Each Band Was at This Point</h3>
       <div class="band-history-list">
-        <% bandNotes.forEach((entry) => { %>
+        <% bandNotes.forEach((entry) => {
+          const noteWebsiteUrl = getBandWebsiteUrl(entry.band, entry.websiteUrl);
+        %>
           <article class="band-history-item card">
-            <h4 class="band-history-item__name"><%= entry.band %></h4>
+            <h4 class="band-history-item__name">
+              <% if (noteWebsiteUrl) { %>
+                <a href="<%= noteWebsiteUrl %>" class="inline-link" target="_blank" rel="noopener noreferrer"><%= entry.band %></a>
+              <% } else { %>
+                <%= entry.band %>
+              <% } %>
+            </h4>
             <p class="band-history-item__note"><%= entry.note %></p>
           </article>
         <% }); %>
@@ -140,51 +159,111 @@
   <div class="content">
     <h2>Lineup &amp; Setlists</h2>
     <% if (locals.festivalBillNote) { %>
-      <p class="text-muted"><%= locals.festivalBillNote %></p>
+      <p class="text-muted show-section__intro"><%= locals.festivalBillNote %></p>
     <% } %>
     <ul class="band-setlists">
       <% bands.forEach((band) => {
+        const bandWebsiteUrl = getBandWebsiteUrl(band.name, band.websiteUrl);
         let setlistHref = band.setlistUrl || '';
         let setlistText = band.setlistLabel || 'View setlist';
         if (!setlistHref) {
           setlistHref = buildSetlistSearchUrl(band.name, locals.location, showYear);
           setlistText = 'Search setlist on Setlist.fm';
         }
+        const tracks = Array.isArray(band.tracks) ? band.tracks : [];
+        const bandVideos = Array.isArray(band.videos) ? band.videos : [];
+        const scopeLabel = band.setlistScope && scopeLabels[band.setlistScope] ? scopeLabels[band.setlistScope] : '';
       %>
         <li class="band-setlist-item card">
-          <div class="band-setlist-item__info">
-            <span class="band-setlist-item__name"><%= band.name %></span>
-            <% if (band.note) { %>
-              <span class="band-setlist-item__note text-muted"><%= band.note %></span>
-            <% } %>
+          <div class="band-setlist-item__header">
+            <div class="band-setlist-item__info">
+              <h3 class="band-setlist-item__name">
+                <% if (bandWebsiteUrl) { %>
+                  <a href="<%= bandWebsiteUrl %>" class="inline-link" target="_blank" rel="noopener noreferrer"><%= band.name %></a>
+                <% } else { %>
+                  <%= band.name %>
+                <% } %>
+              </h3>
+              <% if (band.note) { %>
+                <span class="band-setlist-item__note text-muted"><%= band.note %></span>
+              <% } %>
+            </div>
+            <div class="band-setlist-item__link">
+              <a href="<%= setlistHref %>" class="inline-link" target="_blank" rel="noopener noreferrer"><%= setlistText %></a>
+            </div>
           </div>
-          <div class="band-setlist-item__link">
-            <%- inlineLink(setlistText, { href: setlistHref, external: true }) %>
-          </div>
+
+          <% if (tracks.length > 0 || bandVideos.length > 0) { %>
+            <div class="band-setlist-body">
+              <% if (tracks.length > 0) { %>
+                <% if (scopeLabel || band.setlistNote) { %>
+                  <p class="band-setlist-meta text-muted">
+                    <% if (scopeLabel) { %>
+                      <span class="setlist-scope-badge"><%= scopeLabel %></span>
+                    <% } %>
+                    <% if (band.setlistNote) { %>
+                      <span><%= band.setlistNote %></span>
+                    <% } %>
+                  </p>
+                <% } %>
+                <ol class="band-setlist-tracks">
+                  <% tracks.forEach((track) => {
+                    const hasVideo = Boolean(track && track.video && track.video.id);
+                    let videoToggleLabel = 'Watch live performance';
+                    if (hasVideo && track.video.recordedNote) {
+                      videoToggleLabel = `Watch live (${track.video.recordedNote})`;
+                    }
+                  %>
+                    <li class="setlist-track">
+                      <div class="setlist-track__row">
+                        <span class="setlist-track__title"><%= track.title %></span>
+                        <% if (track.note) { %>
+                          <span class="setlist-track__note text-muted">(<%= track.note %>)</span>
+                        <% } %>
+                      </div>
+                      <% if (hasVideo) { %>
+                        <details class="track-video">
+                          <summary class="track-video__summary"><%= videoToggleLabel %></summary>
+                          <div class="track-video__content">
+                            <%- partial('youtube-embed', { ...locals, video: track.video, compact: true }) %>
+                          </div>
+                        </details>
+                      <% } %>
+                    </li>
+                  <% }); %>
+                </ol>
+              <% } %>
+
+              <% if (bandVideos.length > 0) { %>
+                <div class="band-setlist-videos">
+                  <% bandVideos.forEach((video) => { %>
+                    <%- partial('youtube-embed', { ...locals, video, compact: false }) %>
+                  <% }); %>
+                </div>
+              <% } %>
+            </div>
+          <% } %>
         </li>
       <% }); %>
     </ul>
   </div>
 </section>
 
-<section class="show-section show-media" id="photos-and-videos">
-  <div class="content">
-    <h2>Photos &amp; Videos</h2>
-    <% if (customMedia) { %>
+<% if (hasShowMedia) { %>
+  <section class="show-section show-media" id="photos-and-videos">
+    <div class="content">
+      <h2>Live Videos &amp; Media</h2>
       <div class="show-media__gallery">
-        <%- customMedia %>
+        <% videos.forEach((video) => { %>
+          <%- partial('youtube-embed', { ...locals, video, compact: false }) %>
+        <% }); %>
+        <% if (customMedia) { %>
+          <%- customMedia %>
+        <% } %>
       </div>
-    <% } else { %>
-      <div class="show-media__placeholder card">
-        <p>Photos and videos from this show will live here.</p>
-        <p class="text-muted">
-          Drop selected photos or clips into this template using <code>lazyImage()</code> or <code>lazyVideo()</code>
-          when ready to publish.
-        </p>
-      </div>
-    <% } %>
-  </div>
-</section>
+    </div>
+  </section>
+<% } %>
 
 <% if (adjacent.previous || adjacent.next) { %>
   <section class="show-section show-pager-section">

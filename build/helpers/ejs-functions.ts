@@ -1,5 +1,5 @@
 import type { BuildDirectories, PageMappingEntry } from '../types.ts';
-import type { AdjacentShows, MusicHelpers } from './music.ts';
+import type { AdjacentShows, ArtistShowStat, MusicHelpers } from './music.ts';
 
 const ejs: typeof import('ejs') = require('ejs');
 const fs: typeof import('fs') = require('fs');
@@ -20,6 +20,14 @@ const {
   buildGoogleMapsUrl,
   buildSetlistSearchUrl,
   buildConcertArchivesSearchUrl,
+  getBandWebsiteUrl,
+  buildYoutubeWatchUrl,
+  buildYoutubeEmbedUrl,
+  slugifyArtistName,
+  getFavoriteArtistRank,
+  getShowPriorityArtists,
+  getShowArtistSlugs,
+  getArtistShowStats,
 }: MusicHelpers = require('./music.ts');
 
 interface ImageSourceVariant {
@@ -306,6 +314,48 @@ module.exports = (
      * @returns Concert Archives search URL.
      */
     buildConcertArchivesSearchUrl,
+
+    /**
+     * Resolves a band's verified official website URL from the centralized registry or explicit override.
+     */
+    getBandWebsiteUrl,
+
+    /**
+     * Builds a canonical YouTube watch URL from a video ID.
+     */
+    buildYoutubeWatchUrl,
+
+    /**
+     * Builds a YouTube embed iframe URL from a video ID.
+     */
+    buildYoutubeEmbedUrl,
+
+    /**
+     * Generates a canonical URL-safe slug for a band or artist name.
+     */
+    slugifyArtistName,
+
+    /**
+     * Returns an artist's 1-based favorite rank from Last.fm scrobbles, or null.
+     */
+    getFavoriteArtistRank,
+
+    /**
+     * Selects priority artist names for a show card heading on `/music/`.
+     */
+    getShowPriorityArtists,
+
+    /**
+     * Returns all canonical artist slugs on a show's bill for filtering.
+     */
+    getShowArtistSlugs,
+
+    /**
+     * Returns per-artist live appearance counts and years across all shows.
+     */
+    getArtistShowStats(): ArtistShowStat[] {
+      return getArtistShowStats(getMusicShows(pageMappingData));
+    },
 
     /**
      * Formats a date string as `YYYY-MM-DD`.

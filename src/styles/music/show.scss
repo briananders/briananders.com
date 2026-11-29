@@ -13,6 +13,11 @@
     margin-bottom: var(--space-12);
   }
 
+  .show-section__intro {
+    @include readingWidth;
+    margin-bottom: var(--space-4);
+  }
+
   .show-hero {
     @include readingWidth;
     padding: var(--space-5);
@@ -133,7 +138,7 @@
   .band-setlists {
     display: grid;
     grid-template-columns: 1fr;
-    gap: var(--space-2);
+    gap: var(--space-4);
     list-style: none;
     padding: 0;
     margin: 0;
@@ -142,7 +147,13 @@
 
   .band-setlist-item {
     margin-bottom: 0;
-    padding: var(--space-3) var(--space-4);
+    padding: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .band-setlist-item__header {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
@@ -165,8 +176,9 @@
   }
 
   .band-setlist-item__name {
-    @include type--bold-sans-serif;
+    @include type--heading-5;
     color: var(--color-text);
+    margin-bottom: 0;
     overflow-wrap: anywhere;
   }
 
@@ -182,19 +194,234 @@
     overflow-wrap: anywhere;
   }
 
-  .show-media__placeholder {
-    @include readingWidth;
-    padding: var(--space-5);
+  .band-setlist-body {
+    border-top: calc(var(--unit) / 4) solid var(--color-border);
+    padding-top: var(--space-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
 
-    p:last-child {
-      margin-bottom: 0;
+  .band-setlist-meta {
+    @include type--body-small;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: 0;
+    max-width: none;
+  }
+
+  .setlist-scope-badge {
+    display: inline-block;
+    padding: calc(var(--unit) / 3) var(--space-2);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-surface-3);
+    @include border--light;
+    @include type--bold-sans-serif;
+    font-size: var(--fs-2xs);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--color-primary-300);
+  }
+
+  .band-setlist-tracks {
+    margin: 0;
+    padding-left: var(--space-5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .setlist-track {
+    @include type--body-small;
+    color: var(--color-text);
+    margin-bottom: 0;
+    max-width: none;
+    overflow-wrap: anywhere;
+
+    &::marker {
+      color: var(--color-text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .setlist-track__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1);
+  }
+
+  .setlist-track__title {
+    @include type--regular-sans-serif;
+    color: var(--color-text);
+  }
+
+  .setlist-track__note {
+    font-size: var(--fs-xs);
+  }
+
+  .track-video {
+    margin-top: var(--space-1);
+  }
+
+  .track-video__summary {
+    list-style: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5ch;
+    cursor: pointer;
+    @include type--regular-sans-serif;
+    font-size: var(--fs-xs);
+    color: var(--color-primary-300);
+    padding: calc(var(--unit) / 2) 0;
+    border-radius: var(--radius-sm);
+
+    &::-webkit-details-marker {
+      display: none;
     }
 
-    code {
-      font-family: var(--font-mono);
+    &::before {
+      content: '\25B8';
+      display: inline-block;
+      flex-shrink: 0;
       font-size: var(--fs-xs);
-      color: var(--color-primary-300);
+      line-height: 1;
+      color: currentColor;
+      rotate: 0deg;
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition: rotate var(--dur-2) var(--ease-standard);
+      }
     }
+
+    &:hover {
+      color: var(--color-primary-500);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+  }
+
+  .track-video[open] > .track-video__summary::before {
+    rotate: 90deg;
+  }
+
+  .track-video::details-content {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    contain: layout;
+  }
+
+  .track-video:not([open])::details-content {
+    block-size: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .track-video::details-content {
+      transition: block-size, content-visibility, display;
+      transition-duration: var(--dur-2);
+      transition-timing-function: var(--ease-standard);
+      transition-behavior: allow-discrete;
+    }
+  }
+
+  .track-video__content {
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-2);
+  }
+
+  .band-setlist-videos {
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: calc(var(--unit) / 4) solid var(--color-border);
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+
+  .show-media__gallery {
+    @include readingWidth;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-5);
+  }
+
+  .yt-embed {
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    background-color: var(--color-surface-2);
+  }
+
+  .yt-embed--compact {
+    max-width: 100%;
+  }
+
+  .yt-embed__frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background-color: var(--color-bg);
+
+    iframe {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+  }
+
+  .yt-embed__body {
+    padding: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .yt-embed__header {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--unit) / 2);
+  }
+
+  .yt-embed__title {
+    @include type--bold-sans-serif;
+    font-size: var(--fs-md);
+    margin-bottom: 0;
+    max-width: none;
+    overflow-wrap: anywhere;
+  }
+
+  .yt-embed__channel {
+    @include type--body-small;
+    margin-bottom: 0;
+    max-width: none;
+    overflow-wrap: anywhere;
+  }
+
+  .yt-embed__description {
+    @include type--body-small;
+    color: var(--color-text);
+    white-space: pre-line;
+    margin-bottom: 0;
+    max-width: none;
+    overflow-wrap: anywhere;
+  }
+
+  .yt-embed__links {
+    @include type--body-small;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-1);
+    margin-bottom: 0;
+    max-width: none;
   }
 
   .show-pager {

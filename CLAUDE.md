@@ -70,7 +70,7 @@ Architecture lives in `src/js/_modules/band-news/` and `src/js/_components/`:
 
 ### Music Section & Concert Archive
 
-`/music/` (`src/templates/music/index.html.ejs`) pins the two music tools (`musicPinOrder`: `listening-history`, `music-news`) above a chronological (oldest-to-newest) list of attended concerts stored under `src/templates/music/show/{YYYY-MM-DD}-{location}.ejs`. Every show page delegates its layout to `src/partials/music-show.ejs` and `src/styles/music/show.scss`, using shared UTC date formatting, sorting, adjacent-show lookup, and external URL builders in `build/helpers/music.ts`.
+`/music/` (`src/templates/music/index.html.ejs`, styled in `src/styles/music/index.scss` with interactive filtering in `src/ts/music/index.ts`) pins the two music tools (`musicPinOrder`: `listening-history`, `music-news`), renders an **Artists Seen Live** directory (total shows + years seen, clickable to filter and synchronized with a `<select>` and `?artist=` query string), and lists all 47 attended concerts chronologically (oldest to newest) with artists in the card heading (prioritizing Brian's Last.fm scrobbles favorites from `build/constants/favorite-artists.ts` on multi-stage festivals) and the tour name as the subtitle. Individual show pages live under `src/templates/music/show/{YYYY-MM-DD}-{location}.ejs`, delegate rendering to `src/partials/music-show.ejs` and `src/partials/youtube-embed.ejs`, link band names via `build/constants/band-websites.ts`, list researched setlist tracks directly in the page, and embed era-accurate live YouTube performances with video title, description, channel, and links. Shared UTC date formatting, artist aggregation, priority selection, and URL helpers live in `build/helpers/music.ts`.
 
 ## Tech Stack
 

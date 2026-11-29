@@ -1,0 +1,59 @@
+<%
+  const video = locals.video || {};
+  const videoId = String(video.id || '').trim();
+  const watchUrl = buildYoutubeWatchUrl(videoId);
+  const embedUrl = buildYoutubeEmbedUrl(videoId);
+  const videoTitle = String(video.title || 'Live performance video').trim();
+  const channelName = String(video.channelName || 'YouTube').trim();
+  const channelUrl = String(video.channelUrl || '').trim();
+  const description = String(video.description || '').trim();
+  const recordedNote = String(video.recordedNote || '').trim();
+  let cardClass = 'yt-embed card';
+  if (locals.compact) {
+    cardClass += ' yt-embed--compact';
+  }
+%>
+<% if (videoId) { %>
+  <article class="<%= cardClass %>">
+    <div class="yt-embed__frame">
+      <iframe
+        width="560"
+        height="315"
+        src="<%= embedUrl %>"
+        title="<%= videoTitle %>"
+        loading="lazy"
+        referrerpolicy="strict-origin-when-cross-origin"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        allowfullscreen
+      ></iframe>
+    </div>
+    <div class="yt-embed__body">
+      <div class="yt-embed__header">
+        <p class="yt-embed__title">
+          <a href="<%= watchUrl %>" class="inline-link" target="_blank" rel="noopener noreferrer"><%= videoTitle %></a>
+        </p>
+        <p class="yt-embed__channel text-muted">
+          YouTube channel:
+          <% if (channelUrl) { %>
+            <a href="<%= channelUrl %>" class="inline-link" target="_blank" rel="noopener noreferrer"><%= channelName %></a>
+          <% } else { %>
+            <span><%= channelName %></span>
+          <% } %>
+          <% if (recordedNote) { %>
+            <span class="yt-embed__recorded"> · <%= recordedNote %></span>
+          <% } %>
+        </p>
+      </div>
+      <% if (description) { %>
+        <p class="yt-embed__description"><%= description %></p>
+      <% } %>
+      <p class="yt-embed__links">
+        <a href="<%= watchUrl %>" class="inline-link" target="_blank" rel="noopener noreferrer">Watch video on YouTube</a>
+        <% if (channelUrl) { %>
+          <span class="yt-embed__sep text-muted" aria-hidden="true">·</span>
+          <a href="<%= channelUrl %>" class="inline-link" target="_blank" rel="noopener noreferrer">Visit <%= channelName %> on YouTube</a>
+        <% } %>
+      </p>
+    </div>
+  </article>
+<% } %>

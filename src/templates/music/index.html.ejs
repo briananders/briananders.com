@@ -10,7 +10,7 @@ pageClasses:
   - 'index'
 ogImage:
   selector: 'main'
-  alt: 'Music hub with pinned listening dashboards, music news, and chronological concert list'
+  alt: 'Music hub with pinned listening dashboards, music news, artists seen live, and chronological concert list'
   position: 'top'
   width: 960
   wait: 400
@@ -18,11 +18,16 @@ layout: base
 styles:
   - 'main'
   - 'music/index'
+scripts:
+  - 'music/index'
 ---
 
 <%
   const pinnedPages = getPinnedMusicPages();
   const shows = getMusicShows();
+  const artistStats = getArtistShowStats();
+  const repeatArtists = artistStats.filter((artist) => artist.count > 1);
+  const singleShowArtists = artistStats.filter((artist) => artist.count === 1);
   let dateRangeLabel = '';
   if (shows.length > 0) {
     const firstYear = new Date(shows[0].data.date).getUTCFullYear();
@@ -60,19 +65,138 @@ styles:
   </div>
 </section>
 
-<section id="shows-list" class="music-shows">
+<% if (artistStats.length > 0) { %>
+  <section id="artists-seen" class="music-artists" aria-labelledby="artists-seen-heading">
+    <div class="content">
+      <header class="music-section-header music-section-header--split">
+        <div>
+          <h2 id="artists-seen-heading">Artists Seen Live</h2>
+          <p class="music-section-meta text-muted">
+            <%= artistStats.length %> artists across <%= shows.length %> shows · Select any artist to filter the show list below
+          </p>
+        </div>
+        <div class="artist-search">
+          <label for="music-artist-search" class="visually-hidden">Search artists seen live</label>
+          <input
+            id="music-artist-search"
+            type="search"
+            class="artist-search__input"
+            placeholder="Find an artist..."
+            autocomplete="off"
+          />
+        </div>
+      </header>
+
+      <ul class="artist-stats-grid" data-artist-group="repeat">
+        <% repeatArtists.forEach((artist) => {
+          let showWord = 'shows';
+          if (artist.count === 1) {
+            showWord = 'show';
+          }
+        %>
+          <li class="artist-stats-grid__item" data-artist-name="<%= artist.name.toLowerCase() %>">
+            <button
+              type="button"
+              class="artist-stat-card card"
+              data-artist-filter="<%= artist.slug %>"
+              data-artist-label="<%= artist.name %>"
+              aria-pressed="false"
+            >
+              <span class="artist-stat-card__top">
+                <span class="artist-stat-card__name"><%= artist.name %></span>
+                <span class="artist-stat-card__count" aria-label="<%= artist.count %> <%= showWord %>">
+                  <%= artist.count %>&times;
+                </span>
+              </span>
+              <span class="artist-stat-card__years text-muted"><%= artist.yearsLabel %></span>
+            </button>
+          </li>
+        <% }); %>
+      </ul>
+
+      <% if (singleShowArtists.length > 0) { %>
+        <details class="artist-single-group" id="music-single-artists">
+          <summary class="artist-single-group__summary">
+            Show all <%= singleShowArtists.length %> artists seen once
+          </summary>
+          <div class="artist-single-group__body">
+            <ul class="artist-stats-grid" data-artist-group="single">
+              <% singleShowArtists.forEach((artist) => { %>
+                <li class="artist-stats-grid__item" data-artist-name="<%= artist.name.toLowerCase() %>">
+                  <button
+                    type="button"
+                    class="artist-stat-card card"
+                    data-artist-filter="<%= artist.slug %>"
+                    data-artist-label="<%= artist.name %>"
+                    aria-pressed="false"
+                  >
+                    <span class="artist-stat-card__top">
+                      <span class="artist-stat-card__name"><%= artist.name %></span>
+                      <span class="artist-stat-card__count" aria-label="1 show">1&times;</span>
+                    </span>
+                    <span class="artist-stat-card__years text-muted"><%= artist.yearsLabel %></span>
+                  </button>
+                </li>
+              <% }); %>
+            </ul>
+          </div>
+        </details>
+      <% } %>
+      <p class="artist-search-empty text-muted" id="music-artist-search-empty" hidden>
+        No matching artists found in the concert archive.
+      </p>
+    </div>
+  </section>
+<% } %>
+
+<section id="shows-list" class="music-shows" aria-labelledby="shows-attended-heading">
   <div class="content">
-    <header class="music-section-header">
-      <h2>Shows Attended</h2>
-      <% if (shows.length > 0) { %>
-        <p class="music-section-meta text-muted">
-          <%= shows.length %> shows · <%= dateRangeLabel %> · Oldest to newest
-        </p>
+    <header class="music-section-header music-section-header--split">
+      <div>
+        <h2 id="shows-attended-heading">Shows Attended</h2>
+        <% if (shows.length > 0) { %>
+          <p class="music-section-meta text-muted" id="music-shows-status" aria-live="polite" data-total-shows="<%= shows.length %>" data-date-range="<%= dateRangeLabel %>">
+            <%= shows.length %> shows · <%= dateRangeLabel %> · Oldest to newest
+          </p>
+        <% } %>
+      </div>
+
+      <% if (artistStats.length > 0) { %>
+        <div class="shows-filter-bar">
+          <label for="music-artist-select" class="shows-filter-bar__label text-muted">Filter by artist</label>
+          <div class="shows-filter-bar__controls">
+            <select id="music-artist-select" class="shows-filter-bar__select">
+              <option value="">All artists (<%= shows.length %> shows)</option>
+              <% artistStats.forEach((artist) => {
+                let showWord = 'shows';
+                if (artist.count === 1) {
+                  showWord = 'show';
+                }
+              %>
+                <option value="<%= artist.slug %>">
+                  <%= artist.name %> (<%= artist.count %> <%= showWord %>)
+                </option>
+              <% }); %>
+            </select>
+            <button type="button" id="music-filter-clear" class="shows-filter-bar__clear button" hidden>
+              Clear filter
+            </button>
+          </div>
+        </div>
       <% } %>
     </header>
-    <ol class="shows-list">
+
+    <div class="active-filter-banner card" id="music-active-filter" hidden>
+      <p class="active-filter-banner__text" id="music-active-filter-text"></p>
+      <a href="#artists-seen" class="inline-link active-filter-banner__link">Back to Artists Seen Live</a>
+    </div>
+
+    <ol class="shows-list" id="music-shows-items">
       <% shows.forEach(({ url, data }) => {
         const tourName = data.tour || data.title;
+        const priorityArtists = getShowPriorityArtists(data, 6);
+        const artistTitle = priorityArtists.label || tourName;
+        const artistSlugs = getShowArtistSlugs(data);
         const venueName = data.venue && data.venue.name ? data.venue.name : '';
         let locationLine = data.location || '';
         if (venueName && locationLine) {
@@ -80,29 +204,28 @@ styles:
         } else if (venueName) {
           locationLine = venueName;
         }
-        let bandsSummary = data.bandsSummary || '';
-        if (!bandsSummary && Array.isArray(data.bands)) {
-          bandsSummary = data.bands.map((band) => band.name).join(', ');
-        }
       %>
-        <li class="shows-list__item">
+        <li
+          class="shows-list__item"
+          data-artists="|<%= artistSlugs.join('|') %>|"
+        >
           <a href="/<%= url %>" class="show-card card-link">
             <article class="show-card__body">
               <div class="show-card__top">
-                <h3 class="show-card__tour"><%= tourName %></h3>
+                <h3 class="show-card__artists"><%= artistTitle %></h3>
                 <time class="show-card__date" datetime="<%= formattedDate(data.date) %>">
                   <%= formatShowDate(data.date) %>
                 </time>
               </div>
+              <% if (tourName) { %>
+                <p class="show-card__tour"><%= tourName %></p>
+              <% } %>
               <p class="show-card__location">
                 <span><%= locationLine %></span>
                 <% if (data.flagged) { %>
                   <span class="show-badge show-badge--flagged">Needs review</span>
                 <% } %>
               </p>
-              <% if (bandsSummary) { %>
-                <p class="show-card__bands"><%= bandsSummary %></p>
-              <% } %>
             </article>
           </a>
         </li>
