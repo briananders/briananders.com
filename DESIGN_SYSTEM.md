@@ -142,6 +142,7 @@ src/styles/
 │   ├── _sticky-stacky.scss
 │   ├── _contributions.scss
 │   ├── _posts-list.scss
+│   ├── _simulation-controls.scss   ← slider/checkbox row above a simulation canvas
 │   ├── _youtube-modal.scss
 │   └── code/                       ← code-block styling
 ├── articles/index.scss             ← /articles/ list styling

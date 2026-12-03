@@ -33,6 +33,10 @@ scripts:
 
     <p>To accomplish this, I used some math to set the velocity of each ball to be a ratio of the other ball velocities. There is a simple mathematical function that sets the velocity. Each ball is assigned a specific tone on the repeating scale of A, C, E, G in different octaves. When the ball touches a wall, the assigned tone plays.</p>
 
+    <form>
+      <%- partial('playback-controls'); %>
+    </form>
+
     <div class="canvas-container">
       <button id="play" class="button play" type="button">Start</button>
 

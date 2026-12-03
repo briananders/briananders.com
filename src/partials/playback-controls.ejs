@@ -1,0 +1,19 @@
+<%
+  // Speed and pitch sliders for the audio simulations. The ids are the
+  // contract with src/ts/_modules/playback-controls.ts, which also rewrites
+  // both outputs on load.
+  //
+  // Each page passes its own speed range because "1x" means something
+  // different in each simulation. Pitch is the same everywhere: two octaves
+  // down, one up, in semitones, so the scale is transposed rather than
+  // detuned.
+  const speed = Object.assign({ min: 0.25, max: 2, step: 0.05, value: 1 }, locals.speed || {});
+%>
+<label for="speed">
+  Speed: <output id="speed-value" for="speed"><%= speed.value %>x</output>
+  <input id="speed" type="range" min="<%= speed.min %>" max="<%= speed.max %>" value="<%= speed.value %>" step="<%= speed.step %>" aria-label="Simulation speed">
+</label>
+<label for="pitch">
+  Pitch: <output id="pitch-value" for="pitch">0 st</output>
+  <input id="pitch" type="range" min="-24" max="12" value="0" step="1" aria-label="Pitch in semitones">
+</label>

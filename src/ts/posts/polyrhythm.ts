@@ -1,4 +1,5 @@
 const ready = require('../_modules/document-ready.ts');
+const { bindPlaybackControls, transpose } = require('../_modules/playback-controls.ts');
 
 let canvasContext!: CanvasRenderingContext2D;
 let canvas!: HTMLCanvasElement;
@@ -31,6 +32,10 @@ const tones = [
 ];
 
 let audioCtx!: AudioContext;
+
+// Set from the speed and pitch sliders (see _modules/playback-controls.ts).
+let speed = 1;
+let pitch = 0;
 
 /**
  * Color generator helper for computing gradient color shades and flash-to-white highlight colors.
@@ -170,19 +175,24 @@ class Circle {
      * @returns {void}
      */
     this.update = () => {
-      if ((y + velocity) - radius < 0) {
-        y = Math.abs(y + velocity - radius) + radius;
+      // Every ball's step is scaled by the same factor, which stretches the
+      // whole timeline evenly: the ratios between bounce intervals, and so
+      // the polyrhythm, survive any speed change, even mid-flight.
+      const step = velocity * speed;
+
+      if ((y + step) - radius < 0) {
+        y = Math.abs(y + step - radius) + radius;
         velocity = Math.abs(velocity);
         this.ding = Date.now();
         ding(position);
-      } else if ((y + velocity + radius) > canvas.height) {
-        y = (canvas.height - radius) - ((radius + y + velocity) % canvas.height);
+      } else if ((y + step + radius) > canvas.height) {
+        y = (canvas.height - radius) - ((radius + y + step) % canvas.height);
         // math
         velocity = 0 - Math.abs(velocity);
         this.ding = Date.now();
         ding(position);
       } else {
-        y += velocity;
+        y += step;
       }
     };
 
@@ -280,7 +290,7 @@ function createCircles(): void {
  * @returns {void}
  */
 function ding(position: number): void {
-  const frequency = tones[position];
+  const frequency = transpose(tones[position], pitch);
 
   const oscillator = audioCtx.createOscillator();
   oscillator.type = 'sine';
@@ -360,6 +370,11 @@ function initialize(): void {
   createCircles();
 
   setUpEvents();
+
+  bindPlaybackControls({
+    onSpeedChange: (value: number) => { speed = value; },
+    onPitchChange: (value: number) => { pitch = value; },
+  });
 }
 
 ready.all(initialize);

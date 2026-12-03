@@ -72,6 +72,15 @@ Architecture lives in `src/js/_modules/band-news/` and `src/js/_components/`:
 
 `/music/` (`src/templates/music/index.html.ejs`, styled in `src/styles/music/index.scss` with interactive filtering in `src/ts/music/index.ts`) pins the two music tools (`musicPinOrder`: `listening-history`, `music-news`), renders an **Artists Seen Live** directory (total shows + years seen, clickable to filter and synchronized with a `<select>` and `?artist=` query string), and lists all 47 attended concerts chronologically (oldest to newest) with artists in the card heading (prioritizing Brian's Last.fm scrobbles favorites from `build/constants/favorite-artists.ts` on multi-stage festivals) and the tour name as the subtitle. Individual show pages live under `src/templates/music/show/{YYYY-MM-DD}-{location}.ejs`, delegate rendering to `src/partials/music-show.ejs` and `src/partials/youtube-embed.ejs`, link band names via `build/constants/band-websites.ts`, list researched setlist tracks directly in the page, and embed era-accurate live YouTube performances with video title, description, channel, and links. Shared UTC date formatting, artist aggregation, priority selection, and URL helpers live in `build/helpers/music.ts`.
 
+### Audio Simulation Controls
+
+`/posts/polyrhythm/` and `/posts/pendulum-wave/` share Speed and Pitch sliders. `src/partials/playback-controls.ejs` renders them (each page passes its own speed range), `src/ts/_modules/playback-controls.ts` binds them, and `src/styles/modules/_simulation-controls.scss` lays out the control row. Both controls are uniform multipliers, which is what keeps each simulation intact:
+
+- **Speed** scales the one clock every element reads (polyrhythm's per-tick step, pendulum-wave's `time`), so every bounce or swing interval stretches by the same factor and the ratios between elements never change, even when speed changes mid-run.
+- **Pitch** transposes every tone by whole equal-tempered semitones (`transpose()`), −24 to +12, so the scale moves without detuning. It applies from the next note.
+
+The binder reports both values on load as well as on `input`, because browsers restore slider positions on reload. `test/playback-controls.test.mts` runs both real page scripts against their golden markup with a faked canvas, Web Audio and animation clock, and checks positions, note timing and note frequencies frame by frame.
+
 ## Tech Stack
 
 | Layer | Technology |
