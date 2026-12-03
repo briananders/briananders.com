@@ -373,21 +373,13 @@
     @include readingWidth;
   }
 
-  // Defer rendering of offscreen show cards while keeping them searchable and printable.
+  // Avoid paint containment (such as content-visibility: auto) on list items so
+  // hovered .card-link upward lift, elevation shadows, and focus rings are never clipped.
   .shows-list__item {
     margin-bottom: 0;
-    content-visibility: auto;
-    contain-intrinsic-block-size: auto 7rem;
 
     &[hidden] {
       display: none;
-    }
-  }
-
-  @media print {
-    .shows-list__item {
-      content-visibility: visible;
-      contain-intrinsic-block-size: none;
     }
   }
 

@@ -508,4 +508,27 @@ describe('rendered golden music section', () => {
       assert.equal(bandItems.length, expectedCount, `${goldenPath} should list ${expectedCount} curated bands`);
     });
   });
+
+  test('music hub show list items avoid paint-clipping containment that truncates hovered cards', () => {
+    const css = readGolden('styles/music/index.css');
+    const itemRules = css.match(/\.shows-list__item\{[^}]*\}/g) || [];
+    assert.ok(itemRules.length > 0, 'expected compiled .shows-list__item rule in golden/styles/music/index.css');
+    itemRules.forEach((rule) => {
+      assert.equal(
+        /content-visibility\s*:\s*auto/i.test(rule),
+        false,
+        `unexpected content-visibility:auto on .shows-list__item clips hovered card lift: ${rule}`,
+      );
+      assert.equal(
+        /contain\s*:[^;}]*paint/i.test(rule),
+        false,
+        `unexpected paint containment on .shows-list__item clips hovered card lift: ${rule}`,
+      );
+      assert.equal(
+        /overflow(?:-[xy])?\s*:\s*(?:hidden|clip)/i.test(rule),
+        false,
+        `unexpected overflow clipping on .shows-list__item clips hovered card lift: ${rule}`,
+      );
+    });
+  });
 });
