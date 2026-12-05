@@ -1,0 +1,89 @@
+---
+title: "Two Way Merge"
+altTitle: "Two Way Merge"
+description: "A Node.js CLI tool that performs a repeatable two-way directory sync with content-hash comparisons and persistent deletion manifests."
+metaDescription: "Node.js CLI for repeatable two-way directory sync with content hashing, deletion manifests, and cron-friendly safety."
+date: 2026-12-03
+priority: 0.8
+pageClasses:
+  - 'open-source'
+  - 'project'
+projectOrder: 6
+projectCategory: "Node.js CLI Package"
+projectTagline: "Keep two directories mirroring each other reliably on a schedule — with content-hash diffing, atomic writes, and a deletion manifest cloud syncs cannot resurrect."
+projectSummary: "Cron-friendly Node.js CLI for two-way directory synchronization using content hashing, newest-mtime resolution, .delete markers, and persistent deletion manifests."
+projectIcon: "/images/about/contributions/npm-logo.svg"
+projectIconAlt: "npm package logo for Two Way Merge"
+repoUrl: "https://github.com/briananders/two-way-merge"
+repoName: "briananders/two-way-merge"
+packageUrl: "https://www.npmjs.com/package/@briananders/two-way-merge"
+packageLabel: "npm"
+primaryActions:
+  - label: "View on npm"
+    url: "https://www.npmjs.com/package/@briananders/two-way-merge"
+    primary: true
+  - label: "View on GitHub"
+    url: "https://github.com/briananders/two-way-merge"
+quickFacts:
+  - label: "Package"
+    value: "@briananders/two-way-merge"
+    url: "https://www.npmjs.com/package/@briananders/two-way-merge"
+  - label: "Command"
+    value: "twowaymerge merge <dirA> <dirB>"
+  - label: "License"
+    value: "ISC (Node.js >= 18)"
+  - label: "Repository"
+    value: "briananders/two-way-merge"
+    url: "https://github.com/briananders/two-way-merge"
+features:
+  - title: "Bidirectional directory mirroring"
+    description: "Files present in only one directory are copied to the other automatically so both folders stay complete mirrors across runs."
+  - title: "Content-hash comparison first"
+    description: "Files present on both sides are compared by content hash before touching disk. Identical files stay untouched; differing files resolve to the later modification time."
+  - title: "Explicit conflict protection"
+    description: "If two differing files share the exact same modification timestamp, Two Way Merge refuses to guess and stops so you can resolve the conflict intentionally."
+  - title: "Intentional `.delete` markers"
+    description: "Drop an empty `file.delete` marker beside any file in either directory to remove both the file and marker from both sides on the next sync."
+  - title: "Persistent deletion manifest"
+    description: "Every deletion is recorded in `.two-way-merge-deletions.json` and union-merged across both roots — if Google Drive or another cloud tool restores a deleted file, the next sync removes it again."
+  - title: "Safety rails for cron automation"
+    description: "Rejects missing or overlapping roots, blocks symbolic links and unsafe state paths, handles literal filenames with glob characters, and writes files atomically."
+codeExamples:
+  - heading: "Install and sync two directories"
+    caption: "Install globally via npm (requires Node.js 18+) and run `twowaymerge merge` against any two independent directories."
+    language: "bash"
+    code: |
+      npm install -g @briananders/two-way-merge
+
+      twowaymerge merge ~/Google\ Drive/configs ~/configs
+  - heading: "Delete a file from both locations"
+    caption: "Place a `.delete` marker in either directory — the next sync deletes both copies and records it in `.two-way-merge-deletions.json`."
+    language: "bash"
+    code: |
+      touch ~/configs/obsolete-script.sh.delete
+      twowaymerge merge ~/Google\ Drive/configs ~/configs
+  - heading: "Schedule automatically with cron"
+    caption: "Use absolute paths to Node, the binary, and both folders because `PATH` is not populated in cron."
+    language: "bash"
+    code: |
+      */5 * * * * /Users/yourname/.nvm/versions/node/v26.13.1/bin/node \
+        /usr/local/lib/node_modules/@briananders/two-way-merge/index.js \
+        merge \
+        "/Users/yourname/Google Drive/configs" \
+        "/Users/yourname/configs"
+technicalNotes:
+  - "Both root directories must already exist and be independent paths before syncing begins."
+  - "Individual file and manifest replacements are atomic, though a multi-file sync is not a single database transaction — avoid overlapping cron runs."
+  - "Verified by 84 Vitest unit and spawned-CLI contract tests with strict V8 coverage floors (100% functions, 98%+ lines, 95%+ statements)."
+ogImage:
+  selector: 'main'
+  alt: 'Two Way Merge project overview: Node.js CLI for repeatable two-way directory sync'
+  position: 'top'
+  width: 1100
+layout: base
+styles:
+  - 'main'
+  - 'open-source/project'
+---
+
+<%- partial('open-source-project', locals); %>

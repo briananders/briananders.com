@@ -1,0 +1,104 @@
+---
+title: "Copy Tab URLs"
+altTitle: "Copy Tab URLs"
+description: "A browser extension that copies your selected tab URLs to the clipboard in a format that pastes cleanly into chat, email, docs, spreadsheets, and code."
+metaDescription: "Browser extension that copies selected tab URLs to the clipboard in six formats for Chrome, Edge, Firefox, and Safari."
+date: 2026-12-03
+priority: 0.8
+pageClasses:
+  - 'open-source'
+  - 'project'
+projectOrder: 1
+projectCategory: "Browser Extension"
+projectTagline: "Select 30 tabs, click the toolbar button (or press Alt+Shift+C), and every link lands on your clipboard formatted for wherever you are pasting next."
+projectSummary: "Copies selected tabs or a full browser window to your clipboard on open in six formats — plain URLs, titles, Markdown, rich HTML, spreadsheet TSV, or JSON."
+projectIcon: "/images/open-source/copy-tab-urls.svg"
+projectIconAlt: "Copy Tab URLs icon showing a stepped stack of browser tabs"
+repoUrl: "https://github.com/briananders/copy-tab-urls"
+repoName: "briananders/copy-tab-urls"
+primaryActions:
+  - label: "View on GitHub"
+    url: "https://github.com/briananders/copy-tab-urls"
+    primary: true
+quickFacts:
+  - label: "Browsers"
+    value: "Chrome, Edge, Firefox 140+, Safari"
+  - label: "Shortcut"
+    value: "Alt+Shift+C (customizable)"
+  - label: "License"
+    value: "MIT"
+  - label: "Repository"
+    value: "briananders/copy-tab-urls"
+    url: "https://github.com/briananders/copy-tab-urls"
+features:
+  - title: "Copies immediately on open"
+    description: "Opening the toolbar popup copies your tabs right away. The popup confirms what was copied and lets you switch formats or scopes in one click."
+  - title: "Selected tabs or whole window"
+    description: "Copy just the tabs you Shift-clicked or Cmd/Ctrl-clicked, or switch to copying every tab in the active browser window."
+  - title: "Six share-ready formats"
+    description: "Switch between URLs only, Titles and URLs, Markdown lists, rich-text HTML links, tab-separated spreadsheet rows, and pretty-printed JSON. Your last choice is remembered."
+  - title: "Automatic link clean-up"
+    description: "Deduplicates repeated URLs by default and can skip internal browser pages like `chrome://`, `about:`, extension pages, and local files."
+  - title: "Private by architecture"
+    description: "No analytics, no network calls, no host permissions, and no background script. Tab URLs are read only when you open the popup and never leave your browser."
+  - title: "Zero bundler, single codebase"
+    description: "Ships native ES modules directly to Chrome, Edge, Firefox, and Safari with browser-specific manifests so the code you inspect is the code that runs."
+comparisonTable:
+  heading: "Six clipboard formats"
+  caption: "Choose the output format that matches your destination — Copy Tab URLs remembers your last selection."
+  columns:
+    - "Format"
+    - "Example output"
+    - "Best for"
+  rows:
+    - - "URLs only (default)"
+      - "`https://www.nin.com/`"
+      - "Slack, email, terminals"
+    - - "Titles and URLs"
+      - "`Nine Inch Nails` followed by `https://www.nin.com/`"
+      - "Messages people will skim"
+    - - "Markdown links"
+      - "`- [Nine Inch Nails](https://www.nin.com/)`"
+      - "GitHub, Notion, Obsidian"
+    - - "Rich text links"
+      - "Formatted HTML anchor list with plain-text fallback"
+      - "Google Docs, Gmail, Outlook, Word"
+    - - "Spreadsheet rows"
+      - "`Nine Inch Nails` + Tab + `https://www.nin.com/`"
+      - "Google Sheets, Excel, Numbers"
+    - - "JSON"
+      - "`[{ \"title\": \"Nine Inch Nails\", \"url\": \"https://www.nin.com/\" }]`"
+      - "Scripts and developer tools"
+codeExamples:
+  - heading: "Build all browser targets from source"
+    caption: "Requires Node.js 26.13.1+. Builds unpacked folders under `dist/<browser>` and deterministic store zips in `artifacts/`."
+    language: "bash"
+    code: |
+      git clone https://github.com/briananders/copy-tab-urls.git
+      cd copy-tab-urls
+      npm install
+      npm run build
+  - heading: "Launch locally in Chrome or Firefox"
+    caption: "Test the extension live with `web-ext` or generate an Xcode wrapper for Safari on macOS."
+    language: "bash"
+    code: |
+      npm run start:chrome
+      npm run start:firefox
+      npm run safari:xcode
+technicalNotes:
+  - "Requests only `tabs`, `clipboardWrite`, and `storage` — zero host permissions."
+  - "Uses the async Clipboard API first and falls back to `execCommand('copy')` while preserving rich HTML payloads."
+  - "Built test-first with 100% line, branch, function, and statement coverage across unit, jsdom, build, Firefox `web-ext lint`, and Playwright Chromium end-to-end suites."
+  - "Settings normalize defensively on every read so corrupt or outdated browser storage never breaks copying."
+ogImage:
+  selector: 'main'
+  alt: 'Copy Tab URLs project overview: cross-browser extension for copying selected tab URLs in six formats'
+  position: 'top'
+  width: 1100
+layout: base
+styles:
+  - 'main'
+  - 'open-source/project'
+---
+
+<%- partial('open-source-project', locals); %>

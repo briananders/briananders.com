@@ -47,40 +47,101 @@ scripts:
           }, {
             heading: "VSCode extension: Sublime Duplicate Text",
             image: "/images/about/contributions/sublime-duplicate-text-logo.png",
-            copyBlock: "I built a VSCode extension that duplicates text like Sublime Text does. This makes replicating the keyboard shortcuts in VSCode a bit simpler.",
+            copyBlock: "A VS Code extension that mirrors Sublime Text's duplicate behavior: press Cmd+Shift+D (Ctrl+Shift+D) to duplicate selected text inline or the full line when nothing is selected, with multi-cursor support and single-step undo.",
             links: [
               {
+                label: "Project Page",
+                path: "/open-source/sublime-text-duplicate/",
+              }, {
                 label: "VSCode Extension Marketplace",
                 url: "https://marketplace.visualstudio.com/items?itemName=brian-anders.sublime-duplicate-text",
               }, {
-                label: "Github",
+                label: "GitHub",
                 url: "https://github.com/briananders/sublime-text-dublicate",
               },
             ],
           }, {
-            heading: "NPM package: Pageweight",
-            image: "/images/about/contributions/npm-logo.svg",
-            copyBlock: "A Node.js CLI tool that measures the total weight of a webpage on initial load. It catalogues every asset the browser fetches — scripts, stylesheets, images, fonts, and more — and presents a formatted breakdown grouped by type and sorted by size.",
-            links: [
-            {
-            label: "NPM Package",
-            url: "https://www.npmjs.com/package/@briananders/pageweight",
-            }, {
-            label: "Github",
-            url: "https://github.com/briananders/pageweight",
-            },
-            ],
-            },{
-            heading: "NPM package: Two Way Merge",
-            image: "/images/about/contributions/npm-logo.svg",
-            copyBlock: "A CLI tool that performs a two-way sync between two directories, making both sides mirror each other. It is designed to be run repeatedly — as a cron job, for example — to keep two locations in sync.",
+            heading: "NPM package & Extension: Pageweight",
+            image: "/images/open-source/pageweight.png",
+            copyBlock: "A Node.js CLI, typed TypeScript library, and Manifest V3 browser extension that measures webpage transfer weight on load (including lazy-loaded assets), outputs Table/JSON/CSV breakdowns, and enforces CI/CD size budgets.",
             links: [
               {
+                label: "Project Page",
+                path: "/open-source/pageweight/",
+              }, {
+                label: "NPM Package",
+                url: "https://www.npmjs.com/package/@briananders/pageweight",
+              }, {
+                label: "GitHub",
+                url: "https://github.com/briananders/pageweight",
+              },
+            ],
+          }, {
+            heading: "NPM package: Two Way Merge",
+            image: "/images/about/contributions/npm-logo.svg",
+            copyBlock: "A cron-friendly Node.js CLI for repeatable two-way directory sync. It diffs shared files by content hash, resolves edits by newest modification time, refuses ambiguous conflicts, and tracks .delete markers in a persistent deletion manifest so cloud syncs cannot restore deleted files.",
+            links: [
+              {
+                label: "Project Page",
+                path: "/open-source/two-way-merge/",
+              }, {
                 label: "NPM Package",
                 url: "https://www.npmjs.com/package/@briananders/two-way-merge",
               }, {
-                label: "Github",
+                label: "GitHub",
                 url: "https://github.com/briananders/two-way-merge",
+              },
+            ],
+          }, {
+            heading: "Browser extension: Copy Tab URLs",
+            image: "/images/open-source/copy-tab-urls.svg",
+            copyBlock: "A zero-bundler extension for Chrome, Edge, Firefox, and Safari that copies selected tabs or a full window immediately on open in six formats — URLs, titles, Markdown, rich HTML, spreadsheet TSV, or JSON — with deduplication and zero network calls.",
+            links: [
+              {
+                label: "Project Page",
+                path: "/open-source/copy-tab-urls/",
+              }, {
+                label: "GitHub",
+                url: "https://github.com/briananders/copy-tab-urls",
+              },
+            ],
+          }, {
+            heading: "macOS app: GIF Factory",
+            image: "/images/open-source/gif-factory.png",
+            copyBlock: "A native macOS 14+ SwiftUI app with zero third-party dependencies for turning photo sequences or video clips into GIFs, featuring interactive linked cropping, live file-size estimates, and manual or on-device speech subtitles.",
+            links: [
+              {
+                label: "Project Page",
+                path: "/open-source/gif-factory/",
+              }, {
+                label: "GitHub",
+                url: "https://github.com/briananders/gif-factory",
+              },
+            ],
+          }, {
+            heading: "macOS app & CLI: Glitch Art Factory",
+            image: "/images/open-source/glitch-art-factory.png",
+            copyBlock: "A native macOS AppKit app and headless terminal batch processor that generates authentic glitch art locally on CPU and GPU — pixel sorting, datamosh slices, spectral aberration, CRT blinds, JPEG databending, and curated Banders presets.",
+            links: [
+              {
+                label: "Project Page",
+                path: "/open-source/glitch-art-factory/",
+              }, {
+                label: "GitHub",
+                url: "https://github.com/briananders/glitch-art-factory",
+              },
+            ],
+          }, {
+            heading: "macOS app: VideoOptim",
+            image: "/images/open-source/video-optim.png",
+            copyBlock: "A native macOS app that queues videos locally and optimizes or converts them with bundled FFmpeg without uploading files. Originals stay intact, lossless runs verify decoded media hashes, and opt-in lossy profiles cover MP4, MOV, MKV, WebM, AVI, and WMV.",
+            links: [
+              {
+                label: "Project Page",
+                path: "/open-source/video-optim/",
+              }, {
+                label: "GitHub",
+                url: "https://github.com/briananders/VideoOptim",
               },
             ],
           }, {

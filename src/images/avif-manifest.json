@@ -609,7 +609,7 @@
   },
   "og/about.avif": {
     "source": "og/about.jpg",
-    "sha256": "bc661e8f4fd2b3af"
+    "sha256": "fafda91c7842b9e2"
   },
   "og/drums.avif": {
     "source": "og/drums.jpg",
@@ -819,6 +819,38 @@
     "source": "og/music/show/2026-11-14-san-francisco.jpg",
     "sha256": "e9fade0122b6d085"
   },
+  "og/open-source.avif": {
+    "source": "og/open-source.jpg",
+    "sha256": "565fd9de72a5997d"
+  },
+  "og/open-source/copy-tab-urls.avif": {
+    "source": "og/open-source/copy-tab-urls.jpg",
+    "sha256": "7584b2238b143859"
+  },
+  "og/open-source/gif-factory.avif": {
+    "source": "og/open-source/gif-factory.jpg",
+    "sha256": "19194866119b14e6"
+  },
+  "og/open-source/glitch-art-factory.avif": {
+    "source": "og/open-source/glitch-art-factory.jpg",
+    "sha256": "a0463539a397c152"
+  },
+  "og/open-source/pageweight.avif": {
+    "source": "og/open-source/pageweight.jpg",
+    "sha256": "6591c4a76a3e2058"
+  },
+  "og/open-source/sublime-text-duplicate.avif": {
+    "source": "og/open-source/sublime-text-duplicate.jpg",
+    "sha256": "c9fa9f1b623f4558"
+  },
+  "og/open-source/two-way-merge.avif": {
+    "source": "og/open-source/two-way-merge.jpg",
+    "sha256": "7abadc184b30b8fd"
+  },
+  "og/open-source/video-optim.avif": {
+    "source": "og/open-source/video-optim.jpg",
+    "sha256": "b276cca41fb72708"
+  },
   "og/posts.avif": {
     "source": "og/posts.jpg",
     "sha256": "27ed4e6b157f92a3"
@@ -1002,6 +1034,26 @@
   "og/posts/yahtzee.avif": {
     "source": "og/posts/yahtzee.jpg",
     "sha256": "dfb0a4bbfd9cf43d"
+  },
+  "open-source/gif-factory.avif": {
+    "source": "open-source/gif-factory.png",
+    "sha256": "9d914ee1571cf37d"
+  },
+  "open-source/glitch-art-factory.avif": {
+    "source": "open-source/glitch-art-factory.png",
+    "sha256": "a6cb019fc263a579"
+  },
+  "open-source/pageweight-extension.avif": {
+    "source": "open-source/pageweight-extension.png",
+    "sha256": "16cf18497219f8e5"
+  },
+  "open-source/pageweight.avif": {
+    "source": "open-source/pageweight.png",
+    "sha256": "ff7c31294f02aec3"
+  },
+  "open-source/video-optim.avif": {
+    "source": "open-source/video-optim.png",
+    "sha256": "0d97fea74ebe57d8"
   },
   "posts/earth-rotating-sprite-animation/earth-sprite-color.avif": {
     "source": "posts/earth-rotating-sprite-animation/earth-sprite-color.png",

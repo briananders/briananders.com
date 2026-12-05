@@ -1,0 +1,108 @@
+---
+title: "Glitch Art Factory"
+altTitle: "Glitch Art Factory"
+description: "A native macOS application and headless CLI for generating authentic glitch art locally on CPU and GPU without cloud dependencies."
+metaDescription: "Native macOS app and CLI for generating local glitch art with pixel sorting, datamoshing, CRT blinds, and Banders presets."
+date: 2026-12-03
+priority: 0.8
+pageClasses:
+  - 'open-source'
+  - 'project'
+projectOrder: 3
+projectCategory: "Native macOS App & CLI"
+projectTagline: "Generate authentic pixel sorting, datamoshing, chromatic dispersion, and JPEG databending locally on macOS — zero cloud calls, zero paid tokens, zero gigabyte neural weights."
+projectSummary: "Native macOS AppKit app and terminal batch processor with 10 deterministic glitch algorithms, Banders aesthetic presets, and an I'm Feeling Lucky generator."
+projectIcon: "/images/open-source/glitch-art-factory.png"
+projectIconAlt: "Glitch Art Factory macOS application icon"
+repoUrl: "https://github.com/briananders/glitch-art-factory"
+repoName: "briananders/glitch-art-factory"
+primaryActions:
+  - label: "View on GitHub"
+    url: "https://github.com/briananders/glitch-art-factory"
+    primary: true
+quickFacts:
+  - label: "Platform"
+    value: "macOS 13+ (AppKit GUI + CLI)"
+  - label: "Language"
+    value: "Swift 6.4"
+  - label: "Presets"
+    value: "10 built-in presets + randomizer"
+  - label: "Repository"
+    value: "briananders/glitch-art-factory"
+    url: "https://github.com/briananders/glitch-art-factory"
+features:
+  - title: "Ten procedural glitch engines"
+    description: "Combines vertical and horizontal waterfall pixel sorting, multi-phase spectral chromatic aberration, datamosh block slices, CRT scanline blinds, jitter drops, and in-memory JPEG entropy databending."
+  - title: "Graphic overlays & circuit vectors"
+    description: "Layer cyberpunk typography blocks, hex memory dumps, binary matrix overlays, vector circuit-board traces with solder nodes, and neon calibration color chips."
+  - title: "Banders aesthetic preset gallery"
+    description: "Jump straight into curated looks including Cyber Report (`banders4`), Static Loss (`banders5`), Vertical Cascade (`banders6`), Circuit Failure (`banders7`), VCR Tracking, and Raw Databend."
+  - title: "I'm Feeling Lucky generator"
+    description: "Roll cohesive random constellations of glitch parameters in one click while watching asynchronous real-time previews scale smoothly in the viewport."
+  - title: "GUI window + headless CLI"
+    description: "Craft single visuals interactively in the native AppKit window or script batch image processing from the terminal with `--input`, `--output`, and `--preset`."
+  - title: "100% local and safe on disk"
+    description: "Accepts images up to 16.7 million pixels, honors source orientation, exports `.png` or `.jpg`, replaces files atomically, and refuses to overwrite the loaded source."
+comparisonTable:
+  heading: "Built-in CLI presets"
+  caption: "Pass any preset name or alias to `--preset` for repeatable terminal batch runs."
+  columns:
+    - "Preset"
+    - "Alias"
+    - "Visual character"
+  rows:
+    - - "`banders4`"
+      - "`cyber-report`"
+      - "Cyberpunk report overlays, color chips, and structured scan glitches"
+    - - "`banders5`"
+      - "`static-loss`"
+      - "Heavy TV static noise blocks and signal dropout"
+    - - "`banders6`"
+      - "`vertical-cascade`"
+      - "Vertical waterfall pixel sorting with highlight bleeding"
+    - - "`banders7`"
+      - "`circuit-failure`"
+      - "Default preset — circuit board traces, solder nodes, and block displacement"
+    - - "`vcr` / `databend`"
+      - "—"
+      - "Analog tracking drops or raw in-memory JPEG entropy scan corruption"
+    - - "`lucky` / `cyberpunk` / `matrix` / `subtle`"
+      - "—"
+      - "Random cohesive generator, typography bursts, or restrained edge distortion"
+codeExamples:
+  - heading: "Launch the macOS GUI"
+    caption: "Run directly with SwiftPM or open the packaged macOS app bundle."
+    language: "bash"
+    code: |
+      git clone https://github.com/briananders/glitch-art-factory.git
+      cd glitch-art-factory
+      swift run GlitchArtFactory
+  - heading: "Headless terminal batch processing"
+    caption: "Glitch an image directly from the command line using any built-in preset."
+    language: "bash"
+    code: |
+      swift run GlitchArtFactory \
+        --input path/to/image.png \
+        --output path/to/output.png \
+        --preset banders7
+  - heading: "Run the built-in self-test suite"
+    caption: "Verifies all 61 engine self-tests and glitch pipeline invariants."
+    language: "bash"
+    code: |
+      swift run GlitchArtFactory --test
+technicalNotes:
+  - "Runs entirely on local CPU and GPU with zero external API keys, network calls, or ML model downloads."
+  - "Export writes a temporary file and atomically replaces the destination only after encoding succeeds; failed imports preserve the previous image."
+  - "Backed by 61 engine self-tests, CLI contract checks across every preset alias, and native layout verification at 360, 600, 800, 1024, and 1440 points."
+ogImage:
+  selector: 'main'
+  alt: 'Glitch Art Factory project overview: native macOS app and CLI for local glitch art generation'
+  position: 'top'
+  width: 1100
+layout: base
+styles:
+  - 'main'
+  - 'open-source/project'
+---
+
+<%- partial('open-source-project', locals); %>

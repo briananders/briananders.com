@@ -22,9 +22,13 @@ This is the personal website of **Brian Anders** — an Engineering Manager, You
 |---|---|
 | [briananders/briananders.com](https://github.com/briananders/briananders.com) | This repo — the main website |
 | [briananders/briananders.com-visual-diffs](https://github.com/briananders/briananders.com-visual-diffs) | Visual regression testing. `visual-diffs/` is a committed symlink to Brian's local clone, so `npm run visual-diff` only works on his machine. Agents use `npm run screenshot`. |
+| [briananders/copy-tab-urls](https://github.com/briananders/copy-tab-urls) | Cross-browser extension for copying selected tab URLs in six formats |
+| [briananders/gif-factory](https://github.com/briananders/gif-factory) | Native macOS SwiftUI app for making GIFs from photos or video |
+| [briananders/glitch-art-factory](https://github.com/briananders/glitch-art-factory) | Native macOS app and CLI for local glitch art generation |
+| [briananders/pageweight](https://github.com/briananders/pageweight) | NPM CLI, TypeScript library, and browser extension for measuring webpage weight |
 | [briananders/sublime-text-dublicate](https://github.com/briananders/sublime-text-dublicate) | VSCode extension: Sublime Duplicate Text |
-| [briananders/pageweight](https://github.com/briananders/pageweight) | NPM CLI tool for measuring webpage weight |
 | [briananders/two-way-merge](https://github.com/briananders/two-way-merge) | NPM CLI tool for two-way directory sync |
+| [briananders/VideoOptim](https://github.com/briananders/VideoOptim) | Native macOS app for local video optimization with bundled FFmpeg |
 
 ### External Data Sources (hosted on S3, managed outside this repo)
 
@@ -71,6 +75,10 @@ Architecture lives in `src/js/_modules/band-news/` and `src/js/_components/`:
 ### Music Section & Concert Archive
 
 `/music/` (`src/templates/music/index.html.ejs`, styled in `src/styles/music/index.scss` with interactive filtering in `src/ts/music/index.ts`) pins the two music tools (`musicPinOrder`: `listening-history`, `music-news`), renders an **Artists Seen Live** directory (total shows + years seen, clickable to filter and synchronized with a `<select>` and `?artist=` query string), and lists all 47 attended concerts chronologically (oldest to newest) with artists in the card heading (prioritizing Brian's Last.fm scrobbles favorites from `build/constants/favorite-artists.ts` on multi-stage festivals) and the tour name as the subtitle. Individual show pages live under `src/templates/music/show/{YYYY-MM-DD}-{location}.ejs`, delegate rendering to `src/partials/music-show.ejs` and `src/partials/youtube-embed.ejs`, link band names via `build/constants/band-websites.ts`, list researched setlist tracks directly in the page, and embed era-accurate live YouTube performances with video title, description, channel, and links. Shared UTC date formatting, artist aggregation, priority selection, and URL helpers live in `build/helpers/music.ts`.
+
+### Open Source Section
+
+`/open-source/` (`src/templates/open-source/index.html.ejs`, styled in `src/styles/open-source/index.scss`) lists every open source repository managed under `~/Code/Open Source Projects/` ordered by `projectOrder` front matter via `build/helpers/open-source.ts` (`getOpenSourceProjects()` and `getAdjacentOpenSourceProjects()`). Individual project marketing pages live at `src/templates/open-source/<slug>.ejs`, delegate rendering to `src/partials/open-source-project.ejs` (styled in `src/styles/open-source/project.scss`), link to the exact GitHub repository URLs and package/store pages, and are cross-linked from the corresponding tiles on `/about/`. `build/helpers/seo.ts` types `/open-source/` as `CollectionPage` and emits `BreadcrumbList` structured data for `/open-source/` and `/open-source/<slug>/`.
 
 ## Tech Stack
 
@@ -129,7 +137,7 @@ Architecture lives in `src/js/_modules/band-news/` and `src/js/_components/`:
 │   └── golden-builder.ts       # Golden build: minify only, hashing/gzip flags pre-set
 │
 ├── src/
-│   ├── templates/              # EJS page templates (one per output page; includes `music/`, `posts/`, `example/`)
+│   ├── templates/              # EJS page templates (one per output page; includes `music/`, `open-source/`, `posts/`, `example/`)
 │   ├── partials/               # Reusable EJS partials (header, footer, nav, etc.)
 │   ├── layout/                 # Layout templates (base.ejs, blank.ejs, empty.ejs)
 │   ├── styles/                 # SCSS source (`system/`, `modules/`, `posts/`)

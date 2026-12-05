@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>Copy Tab URLs</title>
+  <!-- Ink tile -->
+  <rect x="0" y="0" width="128" height="128" rx="26" fill="#111317"/>
+  <!-- Stepped stack of browser tabs, back to front: an Art Deco ziggurat -->
+  <path d="M42 22 H86 L94 42 H34 Z" fill="#7a5f16"/>
+  <path d="M32 48 H96 L106 68 H22 Z" fill="#b08c2c"/>
+  <path d="M22 74 H106 L118 96 H10 Z" fill="#d4af37"/>
+  <!-- Tab strip baseline -->
+  <rect x="10" y="102" width="108" height="6" rx="1" fill="#d4af37"/>
+</svg>

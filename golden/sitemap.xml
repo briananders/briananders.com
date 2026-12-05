@@ -295,6 +295,54 @@
     <changefreq>yearly</changefreq>
   </url>
   <url>
+    <loc>https://briananders.com/open-source/video-optim/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <priority>0.8</priority>
+    <changefreq>yearly</changefreq>
+  </url>
+  <url>
+    <loc>https://briananders.com/open-source/two-way-merge/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <priority>0.8</priority>
+    <changefreq>yearly</changefreq>
+  </url>
+  <url>
+    <loc>https://briananders.com/open-source/sublime-text-duplicate/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <priority>0.8</priority>
+    <changefreq>yearly</changefreq>
+  </url>
+  <url>
+    <loc>https://briananders.com/open-source/pageweight/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <priority>0.8</priority>
+    <changefreq>yearly</changefreq>
+  </url>
+  <url>
+    <loc>https://briananders.com/open-source/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <priority>0.9</priority>
+    <changefreq>yearly</changefreq>
+  </url>
+  <url>
+    <loc>https://briananders.com/open-source/glitch-art-factory/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <priority>0.8</priority>
+    <changefreq>yearly</changefreq>
+  </url>
+  <url>
+    <loc>https://briananders.com/open-source/gif-factory/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <priority>0.8</priority>
+    <changefreq>yearly</changefreq>
+  </url>
+  <url>
+    <loc>https://briananders.com/open-source/copy-tab-urls/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <priority>0.8</priority>
+    <changefreq>yearly</changefreq>
+  </url>
+  <url>
     <loc>https://briananders.com/music/music-news/</loc>
     <lastmod>2026-03-05</lastmod>
     <priority>0.8</priority>

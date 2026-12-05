@@ -1,0 +1,103 @@
+---
+title: "Pageweight"
+altTitle: "Pageweight"
+description: "A Node.js CLI, typed TypeScript library, and Manifest V3 browser extension that measures total webpage transfer weight and enforces CI/CD size budgets."
+metaDescription: "Node.js CLI, TypeScript library, and browser extension for measuring webpage transfer weight and enforcing CI size budgets."
+date: 2026-12-03
+priority: 0.8
+pageClasses:
+  - 'open-source'
+  - 'project'
+projectOrder: 4
+projectCategory: "Node.js CLI, Library & Extension"
+projectTagline: "Measure every byte a webpage downloads on load — including lazy-loaded assets triggered by scrolling — group by asset type, and fail CI builds when weight budgets slip."
+projectSummary: "Node.js CLI, TypeScript library, and Manifest V3 Side Panel extension that measures webpage transfer weight across breakpoints and enforces CI size budgets."
+projectIcon: "/images/open-source/pageweight.png"
+projectIconAlt: "Pageweight icon showing three horizontal asset-size bars"
+repoUrl: "https://github.com/briananders/pageweight"
+repoName: "briananders/pageweight"
+packageUrl: "https://www.npmjs.com/package/@briananders/pageweight"
+packageLabel: "npm"
+primaryActions:
+  - label: "View on npm"
+    url: "https://www.npmjs.com/package/@briananders/pageweight"
+    primary: true
+  - label: "View on GitHub"
+    url: "https://github.com/briananders/pageweight"
+quickFacts:
+  - label: "Package"
+    value: "@briananders/pageweight"
+    url: "https://www.npmjs.com/package/@briananders/pageweight"
+  - label: "Runtime"
+    value: "Node.js 26+ (Puppeteer + CDP)"
+  - label: "Extension"
+    value: "Chrome & Edge Side Panel (MV3)"
+  - label: "Repository"
+    value: "briananders/pageweight"
+    url: "https://github.com/briananders/pageweight"
+screenshot:
+  src: "/images/open-source/pageweight-extension.png"
+  alt: "Pageweight Manifest V3 Side Panel extension running in dark mode showing asset breakdown by type and size"
+  caption: "The Pageweight Manifest V3 Side Panel extension shares the same classification, formatting, and budget engine as the Node.js CLI."
+features:
+  - title: "Real browser transfer measurement"
+    description: "Drives headless Chromium via Puppeteer and Chrome DevTools Protocol to capture real network transfer sizes and MIME types for every request."
+  - title: "Automatic lazy-load scrolling"
+    description: "Scrolls from top to bottom at a measured pace so lazy-loaded images, videos, and dynamic chunks are counted alongside initial assets (disable anytime with `--no-scroll`)."
+  - title: "Grouped & sorted asset breakdown"
+    description: "Classifies every resource into Script, Stylesheet, Image, Font, Media, Document, and more, sorting each group largest-first so bloat stands out immediately."
+  - title: "Breakpoint viewport comparisons"
+    description: "Pass any viewport width (and optional `--height`) to compare mobile, tablet, and desktop asset loads across responsive image and script breakpoints."
+  - title: "CI/CD page weight budgets"
+    description: "Set total (`--budget`), per-type (`--budget-image`, `--budget-script`, `--budget-media`), or per-file (`--budget-per-asset`, `--budget-per-image`) caps. Exits with code `1` on violations."
+  - title: "CLI, TypeScript API & Side Panel extension"
+    description: "Export Table, JSON, or CSV from the terminal, import `analyze()` and `checkBudgets()` in TypeScript, or inspect live tabs inside the Chrome and Edge Side Panel extension."
+codeExamples:
+  - heading: "Install and audit a page"
+    caption: "Run directly with `npx` or install globally to audit desktop, tablet, and mobile viewports."
+    language: "bash"
+    code: |
+      npm install -g @briananders/pageweight
+
+      pageweight https://briananders.com 1440
+      pageweight https://briananders.com 375 --format json --output mobile-weight.json
+  - heading: "Enforce size budgets in CI/CD"
+    caption: "Exits with code 1 and prints every violation when any overall, group, or single-asset threshold is exceeded."
+    language: "bash"
+    code: |
+      pageweight https://example.com 1440 \
+        --budget 2MB \
+        --budget-image 500KB \
+        --budget-per-image 200KB \
+        --budget-script 300KB \
+        --budget-per-asset 1MB
+  - heading: "Use the typed TypeScript library"
+    caption: "Import the same measurement, formatting, and budget checks programmatically in ESM or Node 26 `require()`."
+    language: "typescript"
+    code: |
+      import { analyze, checkBudgets, formatTable } from '@briananders/pageweight';
+
+      const result = await analyze({ url: 'https://example.com', width: 1440, height: 900 });
+      console.log(formatTable(result.assets));
+
+      const violations = checkBudgets(result.assets, {
+        total: '2MB',
+        image: '500KB',
+        perImage: '200KB',
+      });
+technicalNotes:
+  - "Targets Node.js v26 LTS or later and ships full `.d.ts` TypeScript declarations."
+  - "Outputs formatted stdout tables by default, plus structured JSON with summary metadata or CSV (`type,url,size_bytes,size_formatted`)."
+  - "The Manifest V3 browser extension uses `chrome.debugger` and `chrome.sidePanel` in Chrome and Edge while sharing the exact same classification and budget core."
+ogImage:
+  selector: 'main'
+  alt: 'Pageweight project overview: Node.js CLI, TypeScript library, and browser extension for webpage weight budgets'
+  position: 'top'
+  width: 1100
+layout: base
+styles:
+  - 'main'
+  - 'open-source/project'
+---
+
+<%- partial('open-source-project', locals); %>

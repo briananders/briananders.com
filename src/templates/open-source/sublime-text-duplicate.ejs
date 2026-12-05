@@ -1,0 +1,84 @@
+---
+title: "Sublime Duplicate Text"
+altTitle: "Sublime Duplicate Text"
+description: "A VS Code extension that mirrors Sublime Text's duplicate behavior — inline for selections, full line when nothing is selected, with multi-cursor support."
+metaDescription: "VS Code extension that brings Sublime Text's inline selection and full-line duplicate behavior with multi-cursor support."
+date: 2026-12-03
+priority: 0.8
+pageClasses:
+  - 'open-source'
+  - 'project'
+projectOrder: 5
+projectCategory: "VS Code Extension"
+projectTagline: "Make Cmd+Shift+D / Ctrl+Shift+D in VS Code behave just like Sublime Text: duplicate selected text inline, or duplicate the whole line when nothing is highlighted."
+projectSummary: "VS Code extension mirroring Sublime Text's smart duplicate command for inline selections, full lines, and multiple cursors in a single undo step."
+projectIcon: "/images/about/contributions/sublime-duplicate-text-logo.png"
+projectIconAlt: "Sublime Duplicate Text VS Code extension icon"
+repoUrl: "https://github.com/briananders/sublime-text-dublicate"
+repoName: "briananders/sublime-text-dublicate"
+packageUrl: "https://marketplace.visualstudio.com/items?itemName=brian-anders.sublime-duplicate-text"
+packageLabel: "Marketplace"
+primaryActions:
+  - label: "Install from VS Code Marketplace"
+    url: "https://marketplace.visualstudio.com/items?itemName=brian-anders.sublime-duplicate-text"
+    primary: true
+  - label: "View on GitHub"
+    url: "https://github.com/briananders/sublime-text-dublicate"
+quickFacts:
+  - label: "Marketplace ID"
+    value: "brian-anders.sublime-duplicate-text"
+    url: "https://marketplace.visualstudio.com/items?itemName=brian-anders.sublime-duplicate-text"
+  - label: "Shortcut"
+    value: "Cmd+Shift+D (macOS) / Ctrl+Shift+D"
+  - label: "License"
+    value: "MIT"
+  - label: "Repository"
+    value: "briananders/sublime-text-dublicate"
+    url: "https://github.com/briananders/sublime-text-dublicate"
+features:
+  - title: "Inline selection duplication"
+    description: "Highlight a token, word, or block and press `Cmd+Shift+D` (`Ctrl+Shift+D` on Windows/Linux) to insert an exact copy right beside the selection."
+  - title: "Full-line duplication without selection"
+    description: "Leave your cursor anywhere on a line with no selection to duplicate the entire line underneath — no manual highlighting required."
+  - title: "Full multi-cursor support"
+    description: "Duplicate across dozens of cursors or mixed selections simultaneously while preserving every cursor's exact text semantics."
+  - title: "Edge-case safe editing"
+    description: "Handles reversed selections, Unicode characters, empty lines, and both `LF` and `CRLF` line endings cleanly."
+  - title: "Single-step undo"
+    description: "Applies every edit in one atomic editor transaction so a single `Cmd+Z` / `Ctrl+Z` reverts the entire duplication."
+  - title: "Automatic keybinding + Command Palette"
+    description: "Registers `sublime-duplicate-text.duplicateText` automatically when `editorTextFocus` is active, and stays searchable in the Command Palette."
+codeExamples:
+  - heading: "Install from the CLI or Marketplace"
+    caption: "Install directly into VS Code from your terminal, or search for Sublime Duplicate Text inside the Extensions view."
+    language: "bash"
+    code: |
+      code --install-extension brian-anders.sublime-duplicate-text
+  - heading: "Registered default keybinding"
+    caption: "Active automatically whenever an editor has focus — customize it anytime in VS Code Keyboard Shortcuts."
+    language: "json"
+    code: |
+      [
+        {
+          "mac": "cmd+shift+d",
+          "key": "ctrl+shift+d",
+          "command": "sublime-duplicate-text.duplicateText",
+          "when": "editorTextFocus"
+        }
+      ]
+technicalNotes:
+  - "Compatible with VS Code `^1.74.0` and written in TypeScript."
+  - "Command module enforces 100% line, branch, and function coverage alongside a real VS Code Electron integration test suite."
+  - "Reports editor edit rejections cleanly without hanging on notification dismissal."
+ogImage:
+  selector: 'main'
+  alt: 'Sublime Duplicate Text project overview: VS Code extension mirroring Sublime Text duplicate shortcuts'
+  position: 'top'
+  width: 1100
+layout: base
+styles:
+  - 'main'
+  - 'open-source/project'
+---
+
+<%- partial('open-source-project', locals); %>
