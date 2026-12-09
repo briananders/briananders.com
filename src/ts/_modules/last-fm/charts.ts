@@ -125,12 +125,16 @@ export interface YearlyTopBandsOptions {
   onSelectArtist: (band: YearlyTopBand) => void;
   onSelectYear: (year: number) => void;
   topLimit?: number;
+  /** Rows shown before "Show all" expands the table. */
+  visibleRows?: number;
 }
 
 export interface YearlyTopAlbumsOptions {
   onSelectAlbum: (album: YearlyTopAlbum) => void;
   onSelectYear: (year: number) => void;
   topLimit?: number;
+  /** Rows shown before "Show all" expands the table. */
+  visibleRows?: number;
 }
 
 export interface YearlyTopTableHandle {
@@ -771,6 +775,9 @@ function areaChart(
 
 // -- Yearly top bands & albums: sortable responsive tables --------------------
 
+/** Rows a yearly top table shows before it's expanded. */
+const YEARLY_TOP_VISIBLE_ROWS = 15;
+
 interface YearlyTopRowDescriptor<T> {
   item: T;
   key: string;
@@ -787,6 +794,7 @@ interface YearlyTopRowDescriptor<T> {
 interface YearlyTopTableConfig<T> {
   tableId: string;
   topLimit: number;
+  visibleRows: number;
   caption: string;
   emptyMessage: string;
   itemColumnLabel: string;
@@ -1038,6 +1046,32 @@ function renderYearlyTopTable<T extends { allTimeScrobbles: number | null }>(
     tbody
   ]);
 
+  // Collapsed, only the first `visibleRows` rows in the current sort order show,
+  // so re-sorting a collapsed table surfaces the top of the new order.
+  let expanded = false;
+  const toggle: HTMLButtonElement | null = rows.length > config.visibleRows
+    ? h('button', {
+      type: 'button',
+      class: 'button ghost lfm-panel__more',
+      'aria-controls': config.tableId,
+      onclick: () => {
+        expanded = !expanded;
+        applyCollapse();
+      },
+    })
+    : null;
+  const applyCollapse = (): void => {
+    Array.from(tbody.rows).forEach((row, index) => {
+      row.hidden = !expanded && index >= config.visibleRows;
+    });
+    if (!toggle) return;
+    toggle.textContent = expanded
+      ? `Show first ${config.visibleRows}`
+      : `Show all ${format.number(rows.length)} ${config.pluralNoun}`;
+    toggle.setAttribute('aria-expanded', String(expanded));
+  };
+  applyCollapse();
+
   let activeSortKey: YearlyTopBandSortKey = 'years';
   let activeDirection: SortDirection = 'descending';
 
@@ -1055,6 +1089,7 @@ function renderYearlyTopTable<T extends { allTimeScrobbles: number | null }>(
       .map((item) => rowByItem.get(item))
       .filter((row): row is HTMLTableRowElement => row !== undefined);
     reorderTableRows(tbody, orderedRows);
+    applyCollapse();
   };
 
   /**
@@ -1102,7 +1137,7 @@ function renderYearlyTopTable<T extends { allTimeScrobbles: number | null }>(
   }
 
   replace(container, [
-    h('div', { class: 'lfm-yearly-top' }, [table, status])
+    h('div', { class: 'lfm-yearly-top' }, toggle ? [table, toggle, status] : [table, status])
   ]);
 
   return {
@@ -1143,6 +1178,7 @@ function yearlyTopBandsTable(
   return renderYearlyTopTable(container, {
     tableId: 'lfm-yearly-top-bands-table',
     topLimit,
+    visibleRows: options.visibleRows ?? YEARLY_TOP_VISIBLE_ROWS,
     caption: `Bands that finished in a yearly top ${topLimit}, sorted by number of years and average position.`,
     emptyMessage: `No yearly top-${topLimit} band data available.`,
     itemColumnLabel: 'Band',
@@ -1183,6 +1219,7 @@ function yearlyTopAlbumsTable(
   return renderYearlyTopTable(container, {
     tableId: 'lfm-yearly-top-albums-table',
     topLimit,
+    visibleRows: options.visibleRows ?? YEARLY_TOP_VISIBLE_ROWS,
     caption: `Albums that finished in a yearly top ${topLimit}, sorted by number of years and average position.`,
     emptyMessage: `No yearly top-${topLimit} album data available.`,
     itemColumnLabel: 'Album',

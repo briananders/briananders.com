@@ -35,7 +35,7 @@ window.HTMLDialogElement.prototype.close = function close() {
 const data = require('../src/ts/_modules/last-fm/data.ts');
 const stats = require('../src/ts/_modules/last-fm/stats.ts');
 const format = require('../src/ts/_modules/last-fm/format.ts');
-const { niceScale } = require('../src/ts/_modules/last-fm/charts.ts');
+const { niceScale, yearlyTopBandsTable } = require('../src/ts/_modules/last-fm/charts.ts');
 const dashboard = require('../src/ts/_modules/last-fm/dashboard.ts');
 
 const partial = readFileSync(new URL('../src/partials/last-fm-dashboard.ejs', import.meta.url), 'utf8');
@@ -176,6 +176,9 @@ const FIXTURES: Record<string, unknown> = {
     startDate = '2023-06-16';
   } else if (w.key === 'last-90-days') {
     startDate = '2024-03-17';
+  } else if (w.key === 'last-5-years') {
+    // Starts before the 24-month timeline, so the timeline has to stretch back.
+    startDate = '2019-06-16';
   }
   const extraAlbums = Array.from({ length: 11 }, (_, idx) => album(`Band ${idx + 2}`, `Record ${idx + 2}`, 15 - idx));
   FIXTURES[`reports/rolling_${w.key}.json`] = report(
@@ -316,7 +319,38 @@ describe('last-fm data', () => {
     assert.equal(data.comparisonFor(index, 'rolling', 'last-30-days').filename, 'rolling_last-12-months.json');
     assert.equal(data.comparisonFor(index, 'rolling', 'last-30-days').label, 'last 12 months');
     assert.equal(data.comparisonFor(index, 'rolling', 'last-2-years').type, 'all-time');
+    assert.deepEqual(
+      data.comparisonFor(index, 'rolling', 'last-5-years'),
+      { filename: 'all_time.json', label: 'all time', type: 'all-time' },
+      'the 5-year window is compared against all time',
+    );
     assert.equal(data.comparisonFor(index, 'all-time', 'all-time'), null);
+  });
+
+  test('timelineRange covers 24 months and stretches back for overlapping longer selections', () => {
+    const asOf = new Date('2026-12-09T00:00:00Z');
+    const span = (start: string, end: string) => ({
+      start: new Date(`${start}T00:00:00Z`),
+      end: new Date(`${end}T00:00:00Z`),
+    });
+    const lastTwoYears = { start: '2025-01', end: '2026-12' };
+    assert.deepEqual(dashboard.timelineRange(asOf, null), lastTwoYears, 'all time keeps 24 months');
+    assert.deepEqual(dashboard.timelineRange(asOf, span('2026-09-10', '2026-12-09')), lastTwoYears);
+    assert.deepEqual(
+      dashboard.timelineRange(asOf, span('2021-12-09', '2026-12-09')),
+      { start: '2021-12', end: '2026-12' },
+      'the 5-year window is shown in full',
+    );
+    assert.deepEqual(
+      dashboard.timelineRange(asOf, span('2024-01-01', '2024-12-31')),
+      { start: '2025-01', end: '2026-12' },
+      'a period that ends before the window does not stretch it',
+    );
+    assert.deepEqual(
+      dashboard.timelineRange(new Date('2027-06-15T00:00:00Z'), span('2025-01-01', '2025-12-31')),
+      { start: '2025-01', end: '2027-06' },
+      'a year straddling the window start is shown whole',
+    );
   });
 
   test('periodSlug strips type prefixes and extensions', () => {
@@ -582,6 +616,63 @@ describe('last-fm formatting', () => {
 
 // ── Dashboard integration ────────────────────────────────────────────────────
 
+describe('yearly top tables', () => {
+  const bands = (count: number) => Array.from({ length: count }, (_, i) => ({
+    name: `Band ${i + 1}`,
+    image: null,
+    yearsCount: count - i,
+    averagePosition: i + 1,
+    bestPosition: 1,
+    allTimeScrobbles: 1000 - i,
+    placements: [{ year: 2024, position: (i % 15) + 1, count: 100 - i }],
+  }));
+  const mountTable = (count: number, visibleRows?: number) => {
+    const container = document.createElement('div');
+    document.body.replaceChildren(container);
+    yearlyTopBandsTable(container, bands(count), { onSelectArtist: () => {}, onSelectYear: () => {}, visibleRows });
+    return container;
+  };
+  const visibleNames = (container: HTMLElement) => Array
+    .from(container.querySelectorAll<HTMLTableRowElement>('tbody tr'))
+    .filter((row) => !row.hidden)
+    .map((row) => row.querySelector('.lfm-yearly-top__name')?.textContent);
+
+  test('show the first 15 rows and expand or collapse with a toggle', () => {
+    const container = mountTable(20);
+    const toggle = container.querySelector<HTMLButtonElement>('.lfm-panel__more');
+    assert.ok(toggle);
+    assert.equal(visibleNames(container).length, 15);
+    assert.equal(toggle.textContent, 'Show all 20 bands');
+    assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+    assert.equal(toggle.getAttribute('aria-controls'), 'lfm-yearly-top-bands-table');
+    toggle.click();
+    assert.equal(visibleNames(container).length, 20);
+    assert.equal(toggle.textContent, 'Show first 15');
+    assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+    toggle.click();
+    assert.equal(visibleNames(container).length, 15);
+  });
+
+  test('a collapsed table shows the first rows of the current sort order', () => {
+    const container = mountTable(20);
+    container.querySelector<HTMLButtonElement>('th[data-sort-key="allTime"] button')!.click();
+    const names = visibleNames(container);
+    assert.equal(names.length, 15);
+    assert.equal(names[0], 'Band 1', 'most all-time listens first');
+    container.querySelector<HTMLButtonElement>('th[data-sort-key="allTime"] button')!.click();
+    assert.deepEqual(visibleNames(container).slice(0, 2), ['Band 20', 'Band 19'], 'ascending surfaces the fewest');
+    assert.equal(visibleNames(container).length, 15);
+  });
+
+  test('tables at or under the limit have no toggle', () => {
+    const container = mountTable(15);
+    assert.equal(container.querySelector('.lfm-panel__more'), null);
+    assert.equal(visibleNames(container).length, 15);
+    const custom = mountTable(3, 2).querySelector('.lfm-panel__more');
+    assert.equal(custom?.textContent, 'Show all 3 bands', 'limit is configurable');
+  });
+});
+
 describe('listening dashboard', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
@@ -706,6 +797,36 @@ describe('listening dashboard', () => {
     assert.ok(requests.includes('/last-fm-history/reports/rolling_last-7-days.json'));
     assert.ok(requests.includes('/last-fm-history/reports/rolling_last-90-days.json'));
     assert.match($req('[data-lfm="timeline-note"]').textContent || '', /Shaded: last 7 days/);
+  });
+
+  test('the last 5 years window is offered, loads its report, and compares against all time', async () => {
+    await mount('?type=rolling&period=last-5-years');
+    const select = $req<HTMLSelectElement>('.lfm-stepper__select');
+    assert.equal(select.value, 'last-5-years');
+    assert.equal(select.options[select.options.length - 1].value, 'last-5-years', 'longest window is listed last');
+    assert.ok(requests.includes('/last-fm-history/reports/rolling_last-5-years.json'));
+    assert.ok(requests.includes('/last-fm-history/reports/all_time.json'));
+    assert.equal(
+      $req<HTMLButtonElement>('.lfm-stepper__step[aria-label="Previous period"]').disabled,
+      true,
+      'nothing is longer than five years to step back to',
+    );
+  });
+
+  test('the timeline stretches to cover the whole 5-year window, then returns to two years', async () => {
+    await mount('?type=rolling&period=last-5-years');
+    assert.equal($req('#lfm-timeline-title').textContent, 'Since Jun 2019');
+    assert.equal($$('[data-lfm="timeline"] tbody tr').length, 61, 'Jun 2019 through Jun 2024');
+    assert.ok(requests.includes('/last-fm-history/trends/years/2019.json'));
+    assert.ok($('.lfm-area__band'), 'the selection is shaded');
+    assert.match($req('[data-lfm="timeline-note"]').textContent || '', /Shaded: last 5 years/);
+
+    const select = $req<HTMLSelectElement>('.lfm-stepper__select');
+    select.value = 'last-90-days';
+    select.dispatchEvent(new window.Event('change'));
+    await settle();
+    assert.equal($req('#lfm-timeline-title').textContent, 'The last two years');
+    assert.equal($$('[data-lfm="timeline"] tbody tr').length, 24);
   });
 
   test('yearly top-15 bands table lists all-time listens, sorts in place, and links to artists and years', async () => {

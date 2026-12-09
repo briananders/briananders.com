@@ -133,6 +133,9 @@ const ROLLING_WINDOWS: readonly RollingWindow[] = [
   },
   {
     key: 'last-2-years', short: '2Y', label: 'Last 2 years', baseline: 'all-time',
+  },
+  {
+    key: 'last-5-years', short: '5Y', label: 'Last 5 years', baseline: 'all-time',
   }
 ];
 

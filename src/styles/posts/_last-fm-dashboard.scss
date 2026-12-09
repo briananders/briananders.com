@@ -1287,8 +1287,14 @@ $stepper-min: 17rem;
     border-bottom: 0.0625rem solid var(--color-divider);
   }
 
-  tbody tr:last-child {
+  tbody tr:last-child,
+  tbody tr:has(+ tr[hidden]) {
     border-bottom: 0;
+  }
+
+  // The stacked layout below sets `display` on rows, which would override `hidden`.
+  tbody tr[hidden] {
+    display: none;
   }
 
   tbody th,

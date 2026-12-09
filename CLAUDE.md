@@ -43,7 +43,7 @@ These paths are **preserved during deploys** via `s3-upload-allowlist.json` and 
 
 ### Last.fm Listening Dashboard
 
-`/music/listening-history/` unifies recent rolling-window listening trends (defaulting to the last 90 days) with full scrobble history (all time, rolling, year, quarter, month, week), a 24-month context timeline, year columns, a year × month heatmap, and sortable yearly top-15 bands and albums tables with all-time play counts. It uses the `src/partials/last-fm-dashboard.ejs` shell, `src/styles/posts/_last-fm-dashboard.scss`, and the controller in `src/ts/_modules/last-fm/dashboard.ts`. Legacy `/music/last-fm-scrobbles/`, `/music/last-fm/`, `/posts/last-fm/`, and `/posts/last-fm-scrobbles/` routes are retained as `robots: false` meta-refresh redirect stubs pointing to `/music/listening-history/` (see `redirects.txt` at the repo root for the full historical URL redirect map). The browser never calls the Last.fm API; everything is read from `/last-fm-history/` (user `imbanders`):
+`/music/listening-history/` unifies recent rolling-window listening trends (defaulting to the last 90 days) with full scrobble history (all time, rolling, year, quarter, month, week), a 24-month context timeline (stretched back to the selection's start when a longer period such as the last 5 years overlaps it; `timelineRange()` in `dashboard.ts`), year columns, a year × month heatmap, and sortable yearly top-15 bands and albums tables with all-time play counts (collapsed to their first 15 rows in the current sort order, with a Show all toggle). It uses the `src/partials/last-fm-dashboard.ejs` shell, `src/styles/posts/_last-fm-dashboard.scss`, and the controller in `src/ts/_modules/last-fm/dashboard.ts`. Legacy `/music/last-fm-scrobbles/`, `/music/last-fm/`, `/posts/last-fm/`, and `/posts/last-fm-scrobbles/` routes are retained as `robots: false` meta-refresh redirect stubs pointing to `/music/listening-history/` (see `redirects.txt` at the repo root for the full historical URL redirect map). The browser never calls the Last.fm API; everything is read from `/last-fm-history/` (user `imbanders`):
 
 | Path | Shape | Used for |
 |---|---|---|
@@ -51,7 +51,7 @@ These paths are **preserved during deploys** via `s3-upload-allowlist.json` and 
 | `reports/{type}_{period}.json` | `totalScrobbles` + top-50 `artists` / `albums` (rolling reports also carry `startDate`/`endDate`) | KPIs, covers, bars, focus, movers |
 | `reports/year_totals.json` | Scrobbles per year | Year columns |
 | `reports/last_updated.json` | Data freshness | "Last updated", clipping in-progress periods |
-| `trends/years/{YYYY}.json` | Monthly totals | Heatmap, 24-month timeline, year dialog |
+| `trends/years/{YYYY}.json` | Monthly totals | Heatmap, context timeline, year dialog |
 | `trends/artists/{slug}.json`, `trends/albums/{artist}/{album}.json` | Monthly plays | Drill-down dialog |
 | `images/{hash}` (`.avif`/`.webp`/`.jpg`) | Cover and artist art | `<api-image>` |
 
