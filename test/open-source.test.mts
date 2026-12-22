@@ -169,6 +169,28 @@ describe('open-source SEO metadata', () => {
 });
 
 describe('rendered golden open-source section and about page links', () => {
+  // Distribution channels beyond the repository (stores, registries) must be
+  // reachable from both the project page and its /about/ tile, so a reader
+  // can install the published build without hunting through the README.
+  const PAGEWEIGHT_CHROME_WEB_STORE_URL =
+    'https://chromewebstore.google.com/detail/pageweight/onffgnpmlaphmhjnhcblgcdpdikljdfa';
+
+  test('Pageweight project page and /about/ tile link to its Chrome Web Store listing', () => {
+    const pageHtml = readFileSync(path.join(goldenDir, 'open-source', 'pageweight', 'index.html'), 'utf8');
+    const aboutHtml = readFileSync(path.join(goldenDir, 'about', 'index.html'), 'utf8');
+
+    assert.equal(
+      pageHtml.includes(PAGEWEIGHT_CHROME_WEB_STORE_URL),
+      true,
+      '/open-source/pageweight/ should link to the Chrome Web Store listing',
+    );
+    assert.equal(
+      aboutHtml.includes(PAGEWEIGHT_CHROME_WEB_STORE_URL),
+      true,
+      '/about/ Pageweight tile should link to the Chrome Web Store listing',
+    );
+  });
+
   test('/open-source/ index lists every repository and appears in site navigation', () => {
     const hubPath = path.join(goldenDir, 'open-source', 'index.html');
     assert.equal(existsSync(hubPath), true, 'golden/open-source/index.html should exist');
