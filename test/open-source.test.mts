@@ -172,23 +172,45 @@ describe('rendered golden open-source section and about page links', () => {
   // Distribution channels beyond the repository (stores, registries) must be
   // reachable from both the project page and its /about/ tile, so a reader
   // can install the published build without hunting through the README.
-  const PAGEWEIGHT_CHROME_WEB_STORE_URL =
-    'https://chromewebstore.google.com/detail/pageweight/onffgnpmlaphmhjnhcblgcdpdikljdfa';
+  // `onIndexCard` marks listings that are the project's primary package, which
+  // the /open-source/ index card surfaces through `packageUrl`.
+  const STORE_LISTINGS = [
+    {
+      slug: 'pageweight',
+      url: 'https://chromewebstore.google.com/detail/pageweight/onffgnpmlaphmhjnhcblgcdpdikljdfa',
+      onIndexCard: false,
+    },
+    {
+      slug: 'copy-tab-urls',
+      url: 'https://chromewebstore.google.com/detail/copy-tab-urls/idlndpmagofdcckjpbichinlfmibfnlj',
+      onIndexCard: true,
+    }
+  ];
 
-  test('Pageweight project page and /about/ tile link to its Chrome Web Store listing', () => {
-    const pageHtml = readFileSync(path.join(goldenDir, 'open-source', 'pageweight', 'index.html'), 'utf8');
+  test('project pages and /about/ tiles link to their Chrome Web Store listings', () => {
     const aboutHtml = readFileSync(path.join(goldenDir, 'about', 'index.html'), 'utf8');
+    const hubHtml = readFileSync(path.join(goldenDir, 'open-source', 'index.html'), 'utf8');
 
-    assert.equal(
-      pageHtml.includes(PAGEWEIGHT_CHROME_WEB_STORE_URL),
-      true,
-      '/open-source/pageweight/ should link to the Chrome Web Store listing',
-    );
-    assert.equal(
-      aboutHtml.includes(PAGEWEIGHT_CHROME_WEB_STORE_URL),
-      true,
-      '/about/ Pageweight tile should link to the Chrome Web Store listing',
-    );
+    for (const listing of STORE_LISTINGS) {
+      const pageHtml = readFileSync(path.join(goldenDir, 'open-source', listing.slug, 'index.html'), 'utf8');
+      assert.equal(
+        pageHtml.includes(listing.url),
+        true,
+        `/open-source/${listing.slug}/ should link to its Chrome Web Store listing`,
+      );
+      assert.equal(
+        aboutHtml.includes(listing.url),
+        true,
+        `/about/ ${listing.slug} tile should link to its Chrome Web Store listing`,
+      );
+      if (listing.onIndexCard) {
+        assert.equal(
+          hubHtml.includes(listing.url),
+          true,
+          `/open-source/ ${listing.slug} card should link to its Chrome Web Store listing`,
+        );
+      }
+    }
   });
 
   test('/open-source/ index lists every repository and appears in site navigation', () => {
