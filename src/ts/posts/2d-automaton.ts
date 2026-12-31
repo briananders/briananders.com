@@ -215,7 +215,7 @@ function addEventListeners(): void {
         newRule += iterator;
       }
 
-      ruleInput.value = String(newRule);
+      ruleInput.value = String(Math.max(MIN, Math.min(MAX, newRule)));
       reset();
     });
   });
