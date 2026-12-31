@@ -277,6 +277,8 @@ ready.document(() => {
     const step = Number(match[1]);
     const length = Number(match[2]);
     if (length < Number(nInput.min) || length > Number(nInput.max)) return null;
+    // A step with hundreds of digits becomes Infinity, which matches no point on the circle.
+    if (!Number.isSafeInteger(step)) return null;
     // A multiple of the length lands back on the first point, so there is no line to draw.
     if (step % length === 0) return null;
 

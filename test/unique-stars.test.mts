@@ -153,10 +153,11 @@ describe('unique stars', () => {
     ['#1/4', 'fewer than 5 points'],
     ['#3/20001', 'more than 20,000 points'],
     ['#0/7', 'a step of zero'],
-    ['#7/7', 'a step that never leaves the first point']
+    ['#7/7', 'a step that never leaves the first point'],
+    [`#${'9'.repeat(400)}/7`, 'a step too large to be a number']
   ];
   invalidHashes.forEach(([hash, reason]) => {
-    test(`ignores ${hash} in the address: ${reason}`, async (t) => {
+    test(`ignores ${hash.slice(0, 12)} in the address: ${reason}`, async (t) => {
       const { page, scrolls } = await loadStars(t, { hash });
       page.tick(10);
       page.runFrames(10);
