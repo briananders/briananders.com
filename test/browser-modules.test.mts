@@ -262,6 +262,29 @@ describe('document ready', () => {
     assert.equal(callback.mock.callCount(), 1);
   });
 
+  test('styles runs once when several stylesheets have already loaded', async (t) => {
+    const { ready } = await loadReady(t, TWO_SHEETS, { loaded: ['one', 'two'] });
+    const callback = t.mock.fn();
+    ready.styles(callback);
+    assert.equal(callback.mock.callCount(), 1);
+  });
+
+  test('styles runs once on a page with no stylesheets', async (t) => {
+    const { ready } = await loadReady(t, '<link href="icon.svg">');
+    const callback = t.mock.fn();
+    ready.styles(callback);
+    assert.equal(callback.mock.callCount(), 1);
+  });
+
+  test('all runs once, when the document is ready, on a page with no stylesheets', async (t) => {
+    const { page, ready } = await loadReady(t, '');
+    const callback = t.mock.fn();
+    ready.all(callback);
+    assert.equal(callback.mock.callCount(), 0);
+    page.tick(1);
+    assert.equal(callback.mock.callCount(), 1);
+  });
+
   test('all runs once, after both the document and its styles, in either order', async (t) => {
     const { page, ready } = await loadReady(t, TWO_SHEETS, { loaded: ['one'] });
     const stylesLast = t.mock.fn();

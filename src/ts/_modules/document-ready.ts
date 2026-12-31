@@ -32,8 +32,10 @@ function stylesReadyWatcher(callback: ReadyCallback): void {
         checkCount();
       });
     }
-    checkCount();
   });
+
+  // Check after the loop, not inside it, so a page with no stylesheets is ready too.
+  checkCount();
 }
 
 /**
