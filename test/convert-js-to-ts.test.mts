@@ -105,7 +105,9 @@ describe('legacy file detection', () => {
 describe('import rewriting', () => {
   /** Rewrites one line of a script at `<root>/build/main.ts`. */
   function rewrite(t: TestContext, line: string): string {
-    const root = makeTempDir(t, { 'build/on-disk.ts': '', 'build/folder/index.ts': '' });
+    const root = makeTempDir(t, {
+      'build/on-disk.ts': '', 'build/on-disk.test.ts': '', 'build/folder/index.ts': '',
+    });
     const { rewriteRelativeSpecifiers } = loadScript(t, 'bin/convert-js-to-ts.ts') as ConverterModule;
     const known = new Set([path.join(root, 'build/converted.ts'), path.join(root, 'build/new-folder/index.ts')]);
     return rewriteRelativeSpecifiers(line, path.join(root, 'build/main.ts'), known);
@@ -120,6 +122,11 @@ describe('import rewriting', () => {
     ['a bare path to a file converted in the same run', "require('./converted')", "require('./converted.ts')"],
     ['a folder on disk', "require('./folder')", "require('./folder/index.ts')"],
     ['a folder converted in the same run', "require('./new-folder')", "require('./new-folder/index.ts')"],
+    ['a dynamic import', "await import('./a.js');", "await import('./a.ts');"],
+    ['a dynamic import split over lines', 'import(\n  "./a.mjs"\n);', 'import(\n  "./a.mts"\n);'],
+    ['a dynamic import with options', "import('./a.js', { with: {} })", "import('./a.ts', { with: {} })"],
+    ['a dynamic import of a bare path', "import('./converted')", "import('./converted.ts')"],
+    ['a bare path with a dot in its name', "require('./on-disk.test')", "require('./on-disk.test.ts')"],
     ['a path through src/js', "require('../src/js/a.js')", "require('../src/ts/a.ts')"]
   ];
   cases.forEach(([name, before, after]) => {
@@ -129,7 +136,10 @@ describe('import rewriting', () => {
   });
 
   test('leaves packages, other file types and unresolved paths alone', (t) => {
-    ["require('sharp')", "require('./data.json')", "require('./nowhere')", "import x from 'pkg/file.js';"]
+    [
+      "require('sharp')", "import('sharp')", 'import(name)', "require('./data.json')", "require('./gone.test')",
+      "require('./nowhere')", "import x from 'pkg/file.js';"
+    ]
       .forEach((line) => assert.equal(rewrite(t, line), line));
   });
 });
