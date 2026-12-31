@@ -105,8 +105,10 @@ describe('two-dimensional automaton', () => {
     assert.equal(step('-1'), '10678');
     page.setValue('#rule', '65526');
     assert.equal(step('1'), '65535', 'there is no later match');
+    assert.equal(step('1'), '65535', 'already at the highest rule');
     page.setValue('#rule', SIMPLE_RULE);
     assert.equal(step('-1'), '0', 'there is no earlier match');
+    assert.equal(step('-1'), '0', 'already at the lowest rule');
   });
 
   test('a restart replaces the running animation', async (t) => {

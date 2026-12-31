@@ -195,6 +195,11 @@ ready.document(() => {
     ruleArrows.forEach((arrow) => {
       arrow.addEventListener('click', () => {
         ruleInput.value = String(rule + Number(arrow.value));
+        if (Number(ruleInput.value) > 255) {
+          ruleInput.value = '255';
+        } else if (Number(ruleInput.value) < 0) {
+          ruleInput.value = '0';
+        }
         reset();
       });
     });
