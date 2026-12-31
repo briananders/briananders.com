@@ -331,3 +331,13 @@ export async function loadPage(t: TestContext, options: LoadPageOptions): Promis
     }),
   };
 }
+
+/**
+ * Loads a stylesheet link the way a browser loads the site's `<link rel="preload">` tags: one `load`
+ * event when the file has downloaded, and another once it is applied as a stylesheet.
+ */
+export function loadStylesheet(page: BrowserPage, link: Element): void {
+  page.fire(link, 'load');
+  Object.defineProperty(link, 'sheet', { value: {}, configurable: true });
+  page.fire(link, 'load');
+}

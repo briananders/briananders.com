@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import type { TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadPage } from './helpers/browser-page.mts';
+import { loadPage, loadStylesheet } from './helpers/browser-page.mts';
 import type { BrowserPage } from './helpers/browser-page.mts';
 import { installWebAudio } from './helpers/web-audio.mts';
 import type { RecordingAudioContext, RecordingOscillator } from './helpers/web-audio.mts';
@@ -27,7 +27,7 @@ async function loadPolyrhythm(t: TestContext, audioName = 'AudioContext'): Promi
       audio = installWebAudio(window, audioName);
     },
   });
-  page.document.querySelectorAll('link[href*=".css"]').forEach((link) => page.fire(link, 'load'));
+  page.document.querySelectorAll('link[href*=".css"]').forEach((link) => loadStylesheet(page, link));
   return { page, audio };
 }
 

@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import type { TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadPage } from './helpers/browser-page.mts';
+import { loadPage, loadStylesheet } from './helpers/browser-page.mts';
 import type { BrowserPage } from './helpers/browser-page.mts';
 
 /** Loads the page with a canvas displayed at 300 by 200. */
@@ -16,7 +16,7 @@ async function loadPaint(t: TestContext): Promise<BrowserPage> {
     },
   });
   // The page waits for its stylesheets, which jsdom doesn't fetch.
-  page.document.querySelectorAll('link[href*=".css"]').forEach((link) => page.fire(link, 'load'));
+  page.document.querySelectorAll('link[href*=".css"]').forEach((link) => loadStylesheet(page, link));
   return page;
 }
 
