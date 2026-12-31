@@ -6,7 +6,7 @@ interface CssTemplateOptions {
  * Generates initial SCSS template boilerplate for a newly scaffolded page.
  */
 function cssTemplate({ className }: CssTemplateOptions): string {
-  return `@import "system/utilities";
+  return `@use "system/utilities" as *;
 
 ${className} {
 
