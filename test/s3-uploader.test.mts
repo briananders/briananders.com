@@ -43,6 +43,8 @@ interface DeployOptions {
   files?: Record<string, string>;
   env?: Record<string, string>;
   failOn?: 'list' | 'delete' | 'upload' | 'invalidate';
+  /** Keys S3 refuses to delete. It still answers the request with 200 and lists them under `Errors`. */
+  undeletable?: string[];
 }
 
 interface DeployResult extends AwsLog {
@@ -54,6 +56,7 @@ interface DeployResult extends AwsLog {
 function fakeAws(
   bucketKeys: string[],
   failOn: DeployOptions['failOn'],
+  undeletable: string[],
 ): { log: AwsLog; stubs: Record<string, unknown> } {
   const log: AwsLog = {
     calls: [],
@@ -108,7 +111,9 @@ function fakeAws(
       const keys = command.input.Delete.Objects.map(({ Key }) => Key);
       assert.ok(keys.length > 0 && keys.length <= S3_BATCH_LIMIT, `S3 rejects a batch of ${keys.length}`);
       log.deleteBatches.push(keys);
-      return {};
+      const refused = keys.filter((key) => undeletable.includes(key));
+      if (refused.length === 0) return {};
+      return { Errors: refused.map((Key) => ({ Key, Code: 'AccessDenied', Message: 'Access Denied' })) };
     }
   }
 
@@ -156,7 +161,7 @@ function fakeAws(
 
 /** Runs the uploader against a fake bucket and a temporary package folder until it finishes. */
 async function deploy(t: TestContext, {
-  bucketKeys = [], files = {}, env = {}, failOn,
+  bucketKeys = [], files = {}, env = {}, failOn, undeletable = [],
 }: DeployOptions): Promise<DeployResult> {
   const realAwsVariables = Object.keys(process.env).filter((key) => /^(AWS_|CLOUDFRONT_|S3_UPLOAD_)/.test(key));
   setEnv(t, Object.fromEntries(realAwsVariables.map((key) => [key, undefined])));
@@ -169,7 +174,7 @@ async function deploy(t: TestContext, {
   });
 
   const packageDir = `${makeTempDir(t, files)}/`;
-  const { log, stubs } = fakeAws(bucketKeys, failOn);
+  const { log, stubs } = fakeAws(bucketKeys, failOn, undeletable);
   // stubModules throws if a fake isn't what the uploader would get, so a broken
   // stub stops the test here, before the script can contact AWS.
   stubModules(t, {
@@ -334,6 +339,23 @@ describe('s3 uploader', () => {
     const result = await deploy(t, { bucketKeys: ['old.css'], files: { 'a.css': 'x' }, failOn: 'delete' });
     assert.deepEqual(result.exitCodes, [1]);
     assert.deepEqual(result.uploads, []);
+  });
+
+  test('names every object S3 refuses to delete, finishes the deploy, then exits 1', async (t) => {
+    const bucketKeys = Array.from({ length: 1500 }, (_, i) => `old/${i}.css`);
+    const result = await deploy(t, {
+      bucketKeys,
+      files: { 'a.css': 'x' },
+      env: { NODE_ENV: 'production' },
+      undeletable: ['old/3.css', 'old/1400.css'],
+    });
+    assert.deepEqual(result.exitCodes, [1]);
+    const errors = result.output.error.join('\n');
+    assert.match(errors, /old\/3\.css.*AccessDenied/);
+    assert.match(errors, /old\/1400\.css.*AccessDenied/, 'failures in every batch are reported');
+    assert.doesNotMatch(errors, /old\/4\.css/);
+    assert.deepEqual(uploadedKeys(result), ['a.css']);
+    assert.equal(result.invalidations.length, 1, 'visitors still get the new files');
   });
 
   test('exits 1 without invalidating CloudFront when a production upload fails', async (t) => {

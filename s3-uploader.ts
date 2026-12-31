@@ -33,7 +33,7 @@
  *   npm run stage    (node s3-uploader.ts)
  */
 
-import type { ListObjectsV2CommandOutput } from '@aws-sdk/client-s3';
+import type { ListObjectsV2CommandOutput, _Error as S3ObjectError } from '@aws-sdk/client-s3';
 import type { BuildDirectories } from './build/types.ts';
 
 const fs: typeof import('fs-extra') = require('fs-extra');
@@ -194,10 +194,12 @@ const DELETE_BATCH_CONCURRENCY = 8;
 
 /**
  * Deletes a list of S3 objects in batches of up to 1000 with concurrency pool.
+ * Returns an error for each object that S3 did not delete.
  */
-async function deleteS3Files(fileList: S3DeleteObject[]): Promise<void> {
+async function deleteS3Files(fileList: S3DeleteObject[]): Promise<S3ObjectError[]> {
+  const failures: S3ObjectError[] = [];
   if (fileList.length === 0) {
-    return;
+    return failures;
   }
 
   const batches: S3DeleteObject[][] = [];
@@ -215,18 +217,23 @@ async function deleteS3Files(fileList: S3DeleteObject[]): Promise<void> {
       const sliceStart = batchIndex;
       batchIndex += 1;
       const chunk = batches[sliceStart];
-      await s3Client.send(new DeleteObjectsCommand({
+      const { Errors } = await s3Client.send(new DeleteObjectsCommand({
         Bucket: bucketName,
         Delete: {
           Objects: chunk,
           Quiet: false,
         },
       }));
+      // S3 answers 200 even when it refuses some keys, so the request itself doesn't reject.
+      if (Errors) {
+        failures.push(...Errors);
+      }
     }
   };
 
   const pool = Math.min(DELETE_BATCH_CONCURRENCY, batches.length);
   await Promise.all(Array.from({ length: pool }, () => worker()));
+  return failures;
 }
 
 /**
@@ -399,13 +406,21 @@ async function main(): Promise<void> {
 
   const s3DeleteListTranslate: S3DeleteObject[] = s3DeleteList.map((file) => ({ Key: file }));
 
-  await deleteS3Files(s3DeleteListTranslate);
+  const deleteFailures = await deleteS3Files(s3DeleteListTranslate);
   await uploadFiles(toUploadList);
 
   console.log('Upload Complete');
 
   if (production) {
     await invalidateCloudFront();
+  }
+
+  // Fail last: stale leftovers shouldn't stop the new files from going live.
+  if (deleteFailures.length > 0) {
+    deleteFailures.forEach(({ Key, Code, Message }) => {
+      console.error(`Failed to delete ${Key}: ${Code} ${Message}`);
+    });
+    throw new Error(`S3 did not delete ${deleteFailures.length} object(s)`);
   }
 
   console.log('Run `blc https://briananders.com -ro` to check for broken links');
