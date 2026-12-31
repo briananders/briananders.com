@@ -73,6 +73,20 @@ describe('site-wide script', () => {
     });
   });
 
+  test('Escape records a close only when the menu is open', async (t) => {
+    const { page, navEvents } = await loadSite(t);
+    page.fire(page.document, 'keydown', { key: 'Escape' });
+    page.tick(300);
+    assert.deepEqual(navEvents(), [], 'the menu was never opened');
+
+    page.query('#activate-menu').click();
+    page.tick(100);
+    page.fire(page.document, 'keydown', { key: 'Escape' });
+    page.tick(100);
+    page.fire(page.document, 'keydown', { key: 'Escape' });
+    assert.deepEqual(navEvents(), ['menu open', 'menu close'], 'the menu was already sliding out');
+  });
+
   test('other keys leave the menu open', async (t) => {
     const { page } = await loadSite(t);
     page.query('#activate-menu').click();

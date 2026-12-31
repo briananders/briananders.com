@@ -67,7 +67,8 @@ function setupNavEvents(): void {
   });
 
   document.addEventListener('keydown', (evt: KeyboardEvent) => {
-    if (evt.key === 'Escape') {
+    // The overlay hides as soon as the menu starts closing; aria-expanded only changes once it has.
+    if (evt.key === 'Escape' && navOverlay.classList.contains('visible')) {
       closeMenu();
     }
   });
