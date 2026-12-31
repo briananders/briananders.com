@@ -4,9 +4,11 @@ const ready = require('../../_modules/document-ready.ts');
 const windowResize = require('../../_modules/window-resize.ts');
 const noAnimations = require('../../_modules/no-animations.ts');
 
-const { Simulation, parseRule }: {
+const { Simulation, keepTurns, parseRule, MAX_COLORS }: {
   Simulation: new (size: number, rule: string) => SimulationInstance;
+  keepTurns: (text: string) => string;
   parseRule: (text: string) => string | null;
+  MAX_COLORS: number;
 } = require('./_simulation.ts');
 
 const BOARD_SIZE = 160;
@@ -14,6 +16,8 @@ const MAX_ANTS = 16;
 const STEPS_PER_SECOND = [1, 4, 15, 60, 240, 960, 3840, 15360];
 /** Longest gap between frames to make up for, so returning to a hidden tab doesn't freeze the page. */
 const MAX_FRAME_SECONDS = 0.1;
+
+const RULE_HELP = 'Use 2 to 12 letters, each L or R.';
 
 const ANT_COLOR = '--color-primary-500';
 /** One design token per color a rule can use. The first is the blank board. */
@@ -202,24 +206,48 @@ function start(): void {
     }));
   }
 
+  /** Shows a message about the rule box, or clears it when the message is empty. */
+  function showRuleMessage(message: string, isInvalid: boolean): void {
+    ruleInput.setAttribute('aria-invalid', String(isInvalid));
+    ruleError.textContent = message;
+  }
+
   /** Shows a rule in every control and starts over with it. */
   function applyRule(rule: string): void {
     const isPreset = Array.from(presetSelect.options).some(({ value }) => value === rule);
     presetSelect.value = '';
     if (isPreset) presetSelect.value = rule;
     ruleInput.value = rule;
-    ruleInput.setAttribute('aria-invalid', 'false');
-    ruleError.textContent = '';
+    showRuleMessage('', false);
     showRuleKey(rule);
     restart(rule);
+  }
+
+  /** Removes characters a rule can't contain, keeping the cursor between the same letters. */
+  function removeOtherCharacters(): void {
+    const cursor = ruleInput.selectionStart ?? ruleInput.value.length;
+    const lettersBeforeCursor = keepTurns(ruleInput.value.slice(0, cursor)).length;
+    ruleInput.value = keepTurns(ruleInput.value);
+    ruleInput.setSelectionRange(lettersBeforeCursor, lettersBeforeCursor);
+  }
+
+  /** Checks the rule while it's being typed. One that's too short may just be unfinished, so it isn't flagged yet. */
+  function checkTyping(): void {
+    const typed = ruleInput.value;
+    // Setting the value moves the cursor, so leave it alone when there's nothing to remove.
+    const hasOtherCharacters = keepTurns(typed) !== typed;
+    if (hasOtherCharacters) removeOtherCharacters();
+
+    if (ruleInput.value.length > MAX_COLORS) showRuleMessage(RULE_HELP, true);
+    else if (hasOtherCharacters) showRuleMessage('Rules can only contain L and R.', false);
+    else showRuleMessage('', false);
   }
 
   /** Applies the typed rule, or explains what's wrong with it. */
   function applyTypedRule(): void {
     const rule = parseRule(ruleInput.value);
     if (rule === null) {
-      ruleInput.setAttribute('aria-invalid', 'true');
-      ruleError.textContent = 'Use 2 to 12 letters, each L or R.';
+      showRuleMessage(RULE_HELP, true);
       return;
     }
     applyRule(rule);
@@ -270,6 +298,7 @@ function start(): void {
     });
     board.addEventListener('click', ({ offsetX, offsetY }) => addAnt(squareAt(offsetX), squareAt(offsetY)));
     presetSelect.addEventListener('change', applyPreset);
+    ruleInput.addEventListener('input', checkTyping);
     ruleInput.addEventListener('change', applyTypedRule);
     speedInput.addEventListener('input', updateSpeed);
   }

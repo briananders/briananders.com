@@ -14,6 +14,11 @@ const HEADING_COUNT = 4;
 /** Horizontal and vertical movement for each heading. y grows downward, as on a canvas. */
 const MOVES = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
+/** Drops every character a rule can't contain, leaving only L and R in either case. */
+function keepTurns(text: string): string {
+  return text.replace(/[^LR]/gi, '');
+}
+
 /**
  * Reads a rule such as `RL` typed by a visitor.
  *
@@ -99,4 +104,4 @@ class Simulation {
 }
 
 export type { Simulation };
-module.exports = { Simulation, parseRule };
+module.exports = { Simulation, keepTurns, parseRule, MAX_COLORS };

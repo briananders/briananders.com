@@ -50,7 +50,7 @@ scripts:
       </label>
       <label for="rule">
         Rule
-        <input id="rule" type="text" value="RL" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="rule-help rule-error">
+        <input id="rule" type="text" value="RL" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="rule-help rule-error">
       </label>
       <label for="speed">
         <span>Speed: <output id="speed-value" for="speed">960 steps/s</output></span>
@@ -99,6 +99,20 @@ scripts:
       A rule is a list of 2 to 12 turns, one for each color: <strong>R</strong> for right, <strong>L</strong> for left.
       The ant makes the turn for the color it’s on, then changes the square to the next color in the list. The classic
       ant is RL.
+    </p>
+    <p>Type any of these into the rule box, or make up your own:</p>
+    <ul id="rule-examples">
+      <li><strong>LR</strong>: The classic ant in a mirror. It builds the same highway in a different direction.</li>
+      <li><strong>RR</strong>: Every turn is a right turn, so the ant circles the same four squares forever. A rule needs both letters to get anywhere.</li>
+      <li><strong>RLR</strong>: A ragged cloud that keeps growing. After 200,000 steps it still hasn’t settled into a pattern.</li>
+      <li><strong>RLLR</strong>: A boxy maze that keeps rebuilding itself into nearly mirrored halves.</li>
+      <li><strong>LLRR</strong>: A rounder shape with the same habit. It looks a bit like a brain.</li>
+      <li><strong>LRRRRRLLR</strong>: A square that the ant fills in as it goes, until it covers the whole board.</li>
+      <li><strong>LLRRRLRLRLLR</strong>: Chaos first, then a wavy highway that runs sideways instead of diagonally.</li>
+      <li><strong>RRLLLRLLLRRR</strong>: A knot of color that shoots out straight lines and fills in a growing triangle.</li>
+    </ul>
+    <p>
+      The longer rules take tens of thousands of steps to show their shape, so turn the speed up.
     </p>
     <p>
       Click anywhere on the board to drop another ant there. They share the grid, so they keep scrambling and

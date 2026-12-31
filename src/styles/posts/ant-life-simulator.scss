@@ -71,6 +71,11 @@
     cursor: crosshair;
   }
 
+  #rule-examples strong {
+    font-family: var(--font-mono);
+    font-weight: bold;
+  }
+
   .toolbar {
     margin-top: var(--space-4);
   }

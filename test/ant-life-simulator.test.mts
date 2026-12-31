@@ -19,8 +19,9 @@ interface Simulation {
   step: () => void;
 }
 
-const { Simulation, parseRule } = require('../src/ts/posts/ant-life-simulator/_simulation.ts') as {
+const { Simulation, keepTurns, parseRule } = require('../src/ts/posts/ant-life-simulator/_simulation.ts') as {
   Simulation: new (size: number, rule: string) => Simulation;
+  keepTurns: (text: string) => string;
   parseRule: (text: string) => string | null;
 };
 
@@ -152,6 +153,15 @@ describe('parseRule', () => {
 
   test('rejects anything else', () => {
     ['', 'R', 'RLX', 'R L', 'RLRLRLRLRLRLR', '12'].forEach((text) => assert.equal(parseRule(text), null, text));
+  });
+});
+
+describe('keepTurns', () => {
+  test('drops everything except L and R, leaving their case alone', () => {
+    assert.equal(keepTurns('RL'), 'RL');
+    assert.equal(keepTurns('r-l, R2x L\n'), 'rlRL');
+    assert.equal(keepTurns('123'), '');
+    assert.equal(keepTurns(''), '');
   });
 });
 
@@ -487,6 +497,78 @@ describe("Langton's ant page", () => {
     page.setValue('#rule', 'RL');
     assert.equal(rule.getAttribute('aria-invalid'), 'false');
     assert.equal(page.query('#rule-error').textContent, '');
+  });
+
+  /** Types into the rule box without leaving it, with the cursor at a position. */
+  function typeRule(page: AntPage, text: string, cursor = text.length): HTMLInputElement {
+    const rule = page.query<HTMLInputElement>('#rule');
+    rule.value = text;
+    rule.setSelectionRange(cursor, cursor);
+    page.fire(rule, 'input');
+    return rule;
+  }
+
+  test('typing anything but L or R removes it, says so and keeps the cursor in place', async (t) => {
+    const page = await loadAntPage(t);
+    const rule = typeRule(page, 'R1xLL', 3);
+    assert.equal(rule.value, 'RLL');
+    assert.equal(rule.selectionStart, 1);
+    assert.match(page.query('#rule-error').textContent ?? '', /only .*L and R/i);
+    assert.equal(rule.getAttribute('aria-invalid'), 'false');
+
+    typeRule(page, 'RLLR');
+    assert.equal(page.query('#rule-error').textContent, '');
+  });
+
+  test('typing does not restart the simulation until the rule is finished', async (t) => {
+    const page = await loadAntPage(t);
+    page.query('#step').click();
+    const rule = typeRule(page, 'llrr');
+    assert.equal(page.counts()[0], '1');
+    page.fire(rule, 'change');
+    assert.equal(rule.value, 'LLRR');
+    assert.equal(page.counts()[0], '0');
+  });
+
+  test('a rule that is too long is flagged while typing, and never applied', async (t) => {
+    const page = await loadAntPage(t);
+    page.query('#step').click();
+    const rule = typeRule(page, 'RLRLRLRLRLRLR');
+    assert.equal(rule.getAttribute('aria-invalid'), 'true');
+    assert.match(page.query('#rule-error').textContent ?? '', /2 to 12/);
+    page.fire(rule, 'change');
+    assert.equal(rule.getAttribute('aria-invalid'), 'true');
+    assert.equal(page.counts()[0], '1');
+
+    typeRule(page, 'RLRLRLRLRLRL');
+    assert.equal(rule.getAttribute('aria-invalid'), 'false');
+  });
+
+  test('a rule that is too short is flagged only once the visitor is done typing', async (t) => {
+    const page = await loadAntPage(t);
+    page.query('#step').click();
+    ['', 'R'].forEach((text) => {
+      const rule = typeRule(page, text);
+      assert.equal(rule.getAttribute('aria-invalid'), 'false');
+      page.fire(rule, 'change');
+      assert.equal(rule.getAttribute('aria-invalid'), 'true');
+      assert.match(page.query('#rule-error').textContent ?? '', /2 to 12/);
+    });
+    assert.equal(page.counts()[0], '1');
+  });
+
+  test('the rule box accepts long pastes, so they are flagged instead of silently cut', async (t) => {
+    const page = await loadAntPage(t);
+    assert.equal(page.query('#rule').hasAttribute('maxlength'), false);
+  });
+
+  test('every example rule in the write-up is valid and listed once', async (t) => {
+    const page = await loadAntPage(t);
+    const items = [...page.document.querySelectorAll('#rule-examples strong')];
+    const examples = items.map(({ textContent }) => textContent ?? '');
+    assert.ok(examples.length >= 6);
+    assert.equal(new Set(examples).size, examples.length);
+    examples.forEach((rule) => assert.equal(parseRule(rule), rule));
   });
 
   test('the rule box is outside any form, where the site would block Enter from applying it', async (t) => {
