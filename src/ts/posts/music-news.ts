@@ -67,6 +67,7 @@ function renderMarqueeSegmentTags(bands: string[]): string {
 
 /**
  * Create a single segment element (one full copy of a row's band list).
+ * It starts hidden from screen readers, which should read each row only once.
  *
  * @param {string[]} bands - Array of band names.
  * @returns {HTMLDivElement} A newly created DOM div containing segment band tags.
@@ -74,8 +75,20 @@ function renderMarqueeSegmentTags(bands: string[]): string {
 function makeSegmentEl(bands: string[]): HTMLDivElement {
   const el = document.createElement('div');
   el.className = 'music-news-marquee-segment';
+  el.setAttribute('aria-hidden', 'true');
   el.innerHTML = renderMarqueeSegmentTags(bands);
   return el;
+}
+
+/**
+ * Shows a track's first segment to screen readers and hides the rest. Needed whenever
+ * the first segment changes, or the row would be read several times or not at all.
+ *
+ * @param {HTMLElement} trackEl - The track holding the segments.
+ */
+function exposeOnlyFirstSegment(trackEl: HTMLElement): void {
+  [...trackEl.children].forEach((segment) => segment.setAttribute('aria-hidden', 'true'));
+  trackEl.firstElementChild?.removeAttribute('aria-hidden');
 }
 
 /**
@@ -221,6 +234,7 @@ function initBandsMarquee(marqueeRootEl: HTMLElement | null, bandsList: string[]
       // Backward scroll: if userBoost pushes position negative, prepend a segment.
       while (t.position < 0) {
         t.el.prepend(makeSegmentEl(t.rowBands));
+        exposeOnlyFirstSegment(t.el);
         t.position += t.unitWidth;
       }
 
@@ -235,6 +249,7 @@ function initBandsMarquee(marqueeRootEl: HTMLElement | null, bandsList: string[]
         if (!firstSeg) break;
         const removedWidth = firstSeg.getBoundingClientRect().width || t.unitWidth;
         t.el.removeChild(firstSeg);
+        exposeOnlyFirstSegment(t.el);
         t.position -= removedWidth;
       }
 
