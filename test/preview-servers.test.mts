@@ -78,6 +78,21 @@ describe('static file server', () => {
     assert.equal(await response.text(), '<h1>golden</h1>');
   });
 
+  test('exits 1 with the reason, and never claims to serve, when the port is taken', async (t) => {
+    const occupant = http.createServer();
+    await new Promise<void>((resolve) => { occupant.listen(0, resolve); });
+    t.after(() => { occupant.close(); });
+    const port = portOf(occupant);
+
+    const output = captureConsole(t);
+    const exitCodes = captureExit(t);
+    loadScript(t, 'bin/serve.ts', { argv: [makeTempDir(t), String(port)] });
+    await until(() => exitCodes.length > 0 || output.log.length > 0, 'the script reports a result');
+    assert.deepEqual(output.log, []);
+    assert.deepEqual(exitCodes, [1]);
+    assert.match(output.error[0], new RegExp(`EADDRINUSE.*${port}`));
+  });
+
   test('exits 1 with usage help when an argument is missing', (t) => {
     const servers = trackServers(t);
     const output = captureConsole(t);
