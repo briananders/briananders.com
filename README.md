@@ -23,7 +23,7 @@ My personal website, built as a custom static site generator.
 ## Project Structure
 - `src/`: Core source files including TypeScript (`src/ts/`), Sass styles (`src/styles/`), and EJS templates (`src/templates/`).
 - `build/`: The custom Node.js TypeScript build system tools (bundlers, asset movers, page mappings).
-- `test/`: Node.js native test runner suites (`test/*.test.mts`).
+- `test/`: Node.js native test runner suites (`test/*.test.mts`), with shared helpers in `test/helpers/`.
 - `package/`: The output directory for the optimized production build.
 - `dist/`: Output directory for non-public deployment artifacts (such as `dist/redirects.json`, compiled from `redirects.txt`).
 - `golden/`: The output directory for the unoptimized golden build (skips gzip/hashing).

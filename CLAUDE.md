@@ -155,6 +155,7 @@ Architecture lives in `src/js/_modules/band-news/` and `src/js/_components/`:
 │
 ├── .github/workflows/          # CI/CD
 ├── test/                       # node:test TypeScript suites (`test/*.test.mts`)
+│   └── helpers/                # Shared test helpers: browser pages, Node scripts, stubs
 ├── scaffold/                   # TypeScript templates for `npm run scaffold` (`css.ts`, `html.ts`, `ts.ts`)
 └── visual-diffs/               # Symlink to Brian's local briananders.com-visual-diffs clone
 ```
@@ -279,6 +280,12 @@ Golden builds pin both (see Build Modes). A test fails if a template calls `Math
 - Entry scripts (no underscore) in `src/ts/` or `src/ts/posts/` map to page `scripts` front matter and compile to `package/scripts/**/*.js`
 - `document-ready` module wraps DOM-ready callbacks: `require('../_modules/document-ready.ts').document(() => { ... })`
 - Legacy JS branch merges: `.githooks/post-merge` automatically runs `node bin/convert-js-to-ts.ts` (`npm run convert-js`) to relocate `src/js/` -> `src/ts/`, rename `.js`/`.mjs` -> `.ts`/`.mts`, and rewrite relative specifiers; tighten strict types afterward and run `npm run typecheck`
+
+### Test Helpers
+
+- **Browser scripts:** `loadPage(t, { goldenPath, script })` in `test/helpers/browser-page.mts` runs a `src/ts/` script against a page's committed `golden/` markup in jsdom. It fakes the clock, animation frames and `Math.random`, records canvas calls, and fails the test on uncaught page errors. Advance time with `tick()` and `runFrames()` in small steps: a self-rescheduling timer runs only once per large step.
+- **Node scripts:** `test/helpers/script-runner.mts` loads scripts that act as soon as they're required. Install fakes with `stubModules()` before `loadScript()`. This is essential for `s3-uploader.ts`, which deletes bucket objects.
+- `web-audio.mts`, `recording-xhr.mts` and `fake-playwright.mts` stand in for Web Audio, `XMLHttpRequest` and Playwright.
 
 ### SCSS Conventions
 
