@@ -22,6 +22,7 @@ module.exports = function YoutubeModal(
 ): void {
   let triggerElements: HTMLElement[] = [];
   const boundHandlers = new Map<HTMLElement, EventListener>();
+  let closeTimer: ReturnType<typeof setTimeout> | null = null;
 
   const MODAL_ELEMENTS = {
     container: document.createElement('div'),
@@ -108,6 +109,12 @@ module.exports = function YoutubeModal(
    * @returns {void}
    */
   const openModal = (triggerElement: HTMLElement): void => {
+    // Reopening during the closing transition must not let the old removal take the new video away.
+    if (closeTimer !== null) {
+      clearTimeout(closeTimer);
+      closeTimer = null;
+    }
+
     const iframeString = getIframeString(triggerElement);
     document.body.appendChild(MODAL_ELEMENTS.overlay);
     document.body.appendChild(MODAL_ELEMENTS.container);
@@ -125,9 +132,13 @@ module.exports = function YoutubeModal(
    * @returns {void}
    */
   const closeModal = (): void => {
+    // Escape is heard at all times, so there may be nothing to close, or it may already be closing.
+    if (!MODAL_ELEMENTS.overlay.isConnected || closeTimer !== null) return;
+
     document.documentElement.classList.remove(CLASSES.bodyOpen);
 
-    setTimeout(() => {
+    closeTimer = setTimeout(() => {
+      closeTimer = null;
       document.body.removeChild(MODAL_ELEMENTS.overlay);
       document.body.removeChild(MODAL_ELEMENTS.container);
       document.body.removeChild(MODAL_ELEMENTS.closeButton);
