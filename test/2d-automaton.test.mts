@@ -42,6 +42,28 @@ describe('two-dimensional automaton', () => {
     assert.deepEqual(liveCells(page), [[126, 128], [128, 126], [130, 128]]);
   });
 
+  test('rules use all 16 combinations of four neighbors', async (t) => {
+    const page = await loadAutomaton(t);
+    // The first frame draws the starting cell.
+    page.runFrames(2, 70);
+    // The default rule turns a cell on beside any single live neighbor, so it grows in all four directions.
+    assert.deepEqual(liveCells(page), [[127, 128], [128, 127], [128, 129], [129, 128]]);
+
+    // Rule 256 sets only bit 8, which is a lone upper neighbor, so the cell moves down.
+    page.setValue('#rule', '256');
+    page.runFrames(1, 70);
+    assert.deepEqual(liveCells(page), [[128, 129]]);
+  });
+
+  test('the highest rule bit keeps a cell with four live neighbors alive', async (t) => {
+    const page = await loadAutomaton(t, () => 1);
+    page.query<HTMLInputElement>('#rule').value = '32768';
+    page.tick(100);
+    page.query('#random-start').click();
+    page.runFrames(1, 70);
+    assert.equal(liveCells(page).length, 256 * 256);
+  });
+
   test('neighborhoods wrap around the edges', async (t) => {
     const numbers = [1];
     const page = await loadAutomaton(t, () => numbers.shift() ?? 0);
