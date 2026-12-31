@@ -100,6 +100,10 @@ module.exports = function Slider(parent: HTMLElement): void {
         mouseDownOnSlider = true;
         watchSlider();
       });
+      // A drag can end before watchSlider samples again, so record each change as it happens.
+      slider.addEventListener('input', () => {
+        hertz.push(slider.value);
+      });
     }
     ['mouseup', 'mouseleave', 'mouseout'].forEach((activity) => {
       document.documentElement.addEventListener(activity, () => {

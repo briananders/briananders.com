@@ -215,6 +215,28 @@ describe('sound frequency slider', () => {
     assert.equal(currentFrequency(audio[0]), 500);
   });
 
+  // The controls update every 100ms. A quick drag can end before the next update or straddle it.
+  const quickDrags: Array<[string, number]> = [['between two updates', 50], ['across an update', 95]];
+  quickDrags.forEach(([name, wait]) => {
+    test(`a quick drag ${name} keeps the released value`, async (t) => {
+      const { page, audio } = await loadSliders(t);
+      const slider = page.query<HTMLInputElement>('.hertz-slider');
+      poll(page);
+      page.tick(wait);
+      page.fire(slider, 'mousedown');
+      page.tick(2);
+      slider.value = '500';
+      page.fire(slider, 'input');
+      page.tick(6);
+      page.fire(slider, 'mouseup');
+      poll(page);
+
+      assert.equal(slider.value, '500');
+      assert.equal(page.query<HTMLInputElement>('.hertz-input').value, '500');
+      assert.equal(currentFrequency(audio[0]), 500);
+    });
+  });
+
   test('the play button toggles its icon and the sound', async (t) => {
     const { page, audio } = await loadSliders(t);
     const button = page.query('.play-pause');
