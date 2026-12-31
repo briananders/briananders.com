@@ -43,7 +43,7 @@ const minMax = (value: number): number => Math.max(Math.min(value, 6), -6);
  */
 function newCircle(x: number, y: number, radius: number, xVelocity: number, yVelocity: number): number | void {
   // Cap max number of circles at 1024 (2^10) to prevent performance degradation
-  if (circles.length > 2 ** 10) {
+  if (circles.length >= 2 ** 10) {
     // log(`circles exceed limit. ${circles.length}/1000`);
     return circles.length;
   }
