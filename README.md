@@ -27,7 +27,10 @@ My personal website, built as a custom static site generator.
 - `package/`: The output directory for the optimized production build.
 - `dist/`: Output directory for non-public deployment artifacts (such as `dist/redirects.json`, compiled from `redirects.txt`).
 - `golden/`: The output directory for the unoptimized golden build (skips gzip/hashing).
-- `.githooks/`: Committed git hooks (activated automatically by `npm install`), including `post-merge` to auto-convert incoming legacy JavaScript from older branches into TypeScript.
+- `.githooks/`: Committed git hooks (activated automatically by `npm install`), including:
+  - `pre-commit`: blocks the commit unless `npm run lint`, `npm run build` and the tests pass, then prints test coverage. It checks the working tree, including unstaged changes, and rebuilds `package/`.
+  - `post-merge`: auto-converts incoming legacy JavaScript from older branches into TypeScript, and prints test coverage after a pull.
+  - `post-rewrite`: prints test coverage after a pull that rebased local commits.
 
 ## Installation steps
 1. Install XCode command line tools: `xcode-select --install`
@@ -58,6 +61,7 @@ My personal website, built as a custom static site generator.
 
 ### Testing
 - `npm test`: Runs the Node.js native test runner suite on the build processes.
+- `npm run test:coverage`: Runs the same suite and prints the percentage of source lines it covers. Files no test loads count as uncovered.
 
 ## Branches
 Branch from `staging` and open PRs against `staging`. `staging` is promoted to `main`, which deploys production.

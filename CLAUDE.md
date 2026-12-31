@@ -110,9 +110,11 @@ Architecture lives in `src/js/_modules/band-news/` and `src/js/_components/`:
 ├── tsconfig.json               # Node + test TypeScript config (strict, erasableSyntaxOnly)
 ├── tsconfig.browser.json       # Browser TypeScript config for src/ts/
 ├── eslint.config.mjs           # ESLint 10 + typescript-eslint flat config
-├── .githooks/post-merge        # Auto-converts legacy .js files merged from older branches
+├── .githooks/                  # pre-commit (lint, build, tests, coverage); post-merge (legacy .js conversion,
+│                               #   coverage after a pull); post-rewrite (coverage after a rebasing pull)
 │
 ├── AGENTS.md                   # Rules for every AI agent (imported above)
+├── bin/coverage-reporter.ts    # Prints repo-wide line coverage (`npm run test:coverage`)
 ├── bin/convert-js-to-ts.ts     # Automatic legacy JS → TS converter (`npm run convert-js`)
 ├── bin/screenshot.ts           # Contact-sheet screenshots + viewport-edge layout check (`npm run screenshot`)
 ├── bin/og-images.ts            # Social preview captures from front-matter recipes (`npm run og-images`)
@@ -525,6 +527,7 @@ Source file changes dispatch by path:
 | `npm run deploy` | Deploy production build to S3 |
 | `npm run stage` | Deploy staging build to S3 |
 | `npm test` | Run tests (requires Node 26 — use nvm first) |
+| `npm run test:coverage` | Run the full suite and print the percentage of source lines covered, counting files no test loads (used by the git hooks) |
 | `npm run typecheck` | Run strict `tsc --noEmit` on `tsconfig.json` and `tsconfig.browser.json` |
 | `npm run convert-js` | Convert any legacy `.js`/`.mjs` files (e.g. from older branches) to `.ts`/`.mts` under `src/ts/` |
 | `npm run lint` | ESLint on TypeScript sources across root, `build/`, `src/ts/`, `bin/`, `scaffold/` (check only; `lint:src` / `lint:build` auto-fix) |

@@ -15,6 +15,7 @@
     "inspect:build": "NODE_ENV=production node inspect index.ts --verbose",
     "inspect:start": "node inspect index.ts --verbose",
     "test": "node --test",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include-all '--test-coverage-include=*.ts' '--test-coverage-include={bin,build,scaffold,src/ts}/**/*.ts' --test-reporter=dot --test-reporter-destination=stdout --test-reporter=./bin/coverage-reporter.ts --test-reporter-destination=stdout",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.browser.json --noEmit",
     "deploy": "NODE_ENV=production node s3-uploader.ts",
     "lint": "eslint index.ts preview-production.ts s3-uploader.ts scaffold.ts build src/ts bin scaffold test",
