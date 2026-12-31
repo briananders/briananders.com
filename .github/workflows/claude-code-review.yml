@@ -51,7 +51,9 @@ jobs:
             - Security concerns
             - Test coverage
 
-            Be constructive and helpful in your feedback.
+            Use the repository's AGENTS.md for guidance on style and conventions. Be constructive and helpful in your feedback.
+
+            Use `gh pr comment` with your Bash tool to leave your review as a comment on the PR.
 
           # Optional: Supply CLI flags for models, max turns, system prompts, tool access, etc.
           # claude_args: |
