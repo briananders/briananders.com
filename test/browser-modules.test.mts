@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import type { Mock, TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadPage } from './helpers/browser-page.mts';
+import { loadPage, loadStylesheet } from './helpers/browser-page.mts';
 import type { BrowserPage } from './helpers/browser-page.mts';
 
 type ReadyModule = Record<'all' | 'document' | 'styles', (callback: () => void) => void>;
@@ -258,7 +258,7 @@ describe('document ready', () => {
     const callback = t.mock.fn();
     ready.styles(callback);
     assert.equal(callback.mock.callCount(), 0);
-    page.fire(page.query('#two'), 'load');
+    loadStylesheet(page, page.query('#two'));
     assert.equal(callback.mock.callCount(), 1);
   });
 
@@ -285,18 +285,36 @@ describe('document ready', () => {
     assert.equal(callback.mock.callCount(), 1);
   });
 
+  test('styles waits until a preloaded stylesheet is applied, not only downloaded, and runs once', async (t) => {
+    const { page, ready } = await loadReady(t, TWO_SHEETS);
+    const callback = t.mock.fn();
+    ready.styles(callback);
+
+    page.fire(page.query('#one'), 'load');
+    page.fire(page.query('#two'), 'load');
+    assert.equal(callback.mock.callCount(), 0, 'both files have downloaded, but neither is applied');
+
+    loadStylesheet(page, page.query('#one'));
+    page.fire(page.query('#one'), 'load');
+    assert.equal(callback.mock.callCount(), 0, 'one stylesheet never counts twice');
+
+    loadStylesheet(page, page.query('#two'));
+    page.fire(page.query('#two'), 'load');
+    assert.equal(callback.mock.callCount(), 1);
+  });
+
   test('all runs once, after both the document and its styles, in either order', async (t) => {
     const { page, ready } = await loadReady(t, TWO_SHEETS, { loaded: ['one'] });
     const stylesLast = t.mock.fn();
     ready.all(stylesLast);
     page.tick(1);
     assert.equal(stylesLast.mock.callCount(), 0);
-    page.fire(page.query('#two'), 'load');
+    loadStylesheet(page, page.query('#two'));
     assert.equal(stylesLast.mock.callCount(), 1);
 
     const documentLast = t.mock.fn();
     ready.all(documentLast);
-    page.fire(page.query('#two'), 'load');
+    loadStylesheet(page, page.query('#two'));
     assert.equal(documentLast.mock.callCount(), 0);
     page.tick(1);
     assert.equal(documentLast.mock.callCount(), 1);
