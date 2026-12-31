@@ -1,5 +1,6 @@
 const ready = require('../_modules/document-ready.ts');
 require('../_components/api-image.ts').init();
+const { escapeHTML } = require('../_modules/band-news/render.ts');
 
 const API_BASE = '/movies';
 
@@ -111,7 +112,10 @@ function movieMatchesContentTypeFilter(movie: MovieItem, filterKey: string): boo
  * @returns {string} HTML markup string for rendering the movie card.
  */
 function renderMovie(movie: MovieItem): string {
-  const imageBase = getImageUrl(movie.image.basename);
+  const imageBase = escapeHTML(getImageUrl(movie.image.basename));
+  const title = escapeHTML(movie.title);
+  const width = escapeHTML(movie.image.width);
+  const height = escapeHTML(movie.image.height);
 
   const isSeries = movie.contentType === 'tvSeries'
     || movie.contentType === 'tvMiniSeries'
@@ -119,30 +123,30 @@ function renderMovie(movie: MovieItem): string {
   const typeLabel = isSeries ? '<span class="content-type">TV</span>' : '';
 
   const yearRuntime = [
-    movie.year ? `(${movie.year})` : '',
-    movie.runtime || ''
+    movie.year ? `(${escapeHTML(movie.year)})` : '',
+    escapeHTML(movie.runtime)
   ].filter(Boolean).join(' · ');
 
   const contentRating = movie.contentRating
-    ? `<span class="content-rating">${movie.contentRating}</span>` : '';
+    ? `<span class="content-rating">${escapeHTML(movie.contentRating)}</span>` : '';
   const imdbRating = movie.imdbRating
-    ? `<span class="imdb-rating">★ ${movie.imdbRating}</span>` : '';
+    ? `<span class="imdb-rating">★ ${escapeHTML(movie.imdbRating)}</span>` : '';
 
   return `
     <a
       itemprop="url"
-      href="${movie.imdbUrl}"
+      href="${escapeHTML(movie.imdbUrl)}"
       class="movie card-link"
       target="_blank"
       rel="noopener noreferrer"
       role="listitem"
     >
-      <api-image src="${imageBase}" alt="${movie.title} poster" loading="lazy"
-        width="${movie.image.width}" height="${movie.image.height}"
-        style="--poster-aspect-ratio: ${movie.image.width} / ${movie.image.height}"
+      <api-image src="${imageBase}" alt="${title} poster" loading="lazy"
+        width="${width}" height="${height}"
+        style="--poster-aspect-ratio: ${width} / ${height}"
       ></api-image>
       <div class="movie-info">
-        <h2 class="h6">${movie.title} ${typeLabel}</h2>
+        <h2 class="h6">${title} ${typeLabel}</h2>
         <p class="year-runtime">${yearRuntime}</p>
         <p class="ratings">${contentRating}${imdbRating}</p>
       </div>

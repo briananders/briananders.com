@@ -89,6 +89,31 @@ describe('IMDb ratings', () => {
     assert.equal(bluey?.querySelector('.content-type')?.textContent, 'TV');
   });
 
+  test('shows special characters in every field as plain text', async (t) => {
+    const { page, requests } = await loadRatings(t);
+    requests[0].respond(200, [movie('Ten "q" <b>&amp;</b>', {
+      imdbUrl: 'https://www.imdb.com/title/"x"/?a=1&lt=2',
+      image: { basename: 'ten"q"&lt', width: '20"0', height: '30"0' },
+      year: '<i>1999</i>',
+      runtime: '<i>2h</i>',
+      contentRating: '<i>R</i>',
+      imdbRating: '<i>8</i>',
+    })]);
+    const card = page.query<HTMLAnchorElement>('.movie');
+    const poster = page.query('.movie api-image');
+
+    assert.equal(poster.getAttribute('alt'), 'Ten "q" <b>&amp;</b> poster');
+    assert.equal(poster.getAttribute('src'), '/movies/images/ten"q"&lt');
+    assert.equal(poster.getAttribute('width'), '20"0');
+    assert.equal(poster.getAttribute('height'), '30"0');
+    assert.equal(poster.getAttribute('style'), '--poster-aspect-ratio: 20"0 / 30"0');
+    assert.equal(card.getAttribute('href'), 'https://www.imdb.com/title/"x"/?a=1&lt=2');
+    assert.equal(card.querySelector('h2')?.textContent?.trim(), 'Ten "q" <b>&amp;</b>');
+    assert.equal(card.querySelector('.year-runtime')?.textContent, '(<i>1999</i>) · <i>2h</i>');
+    assert.equal(card.querySelector('.ratings')?.textContent, '<i>R</i>★ <i>8</i>');
+    assert.equal(card.querySelector('b, i'), null);
+  });
+
   const orders: Array<[string, string[]]> = [
     ['title-asc', ['Alien', 'Bluey', 'Coco', 'Dune', 'Heat']],
     ['title-desc', ['Heat', 'Dune', 'Coco', 'Bluey', 'Alien']],
