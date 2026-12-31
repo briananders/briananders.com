@@ -45,6 +45,20 @@ describe('page scaffolder', () => {
     assert.match(script, /ready\.document\(/);
   });
 
+  const modulePaths: Array<[string, string]> = [
+    ['/test', './_modules/document-ready.ts'],
+    ['/posts/a', '../_modules/document-ready.ts'],
+    ['/posts/a/b', '../../_modules/document-ready.ts']
+  ];
+  modulePaths.forEach(([pagePath, modulePath]) => {
+    test(`the script for ${pagePath} requires ${modulePath}`, async (t) => {
+      const { src, output } = scaffold(t, pagePath);
+      await until(() => output.log.filter((line) => line.endsWith('successfully created')).length === 3, 'files exist');
+      const script = readFileSync(path.join(src, `ts${pagePath}.ts`), 'utf8');
+      assert.equal(/require\('(.+)'\)/.exec(script)?.[1], modulePath);
+    });
+  });
+
   test('tells the author how to capture the preview image for this page', async (t) => {
     const { src, output } = scaffold(t, '/posts/other');
     await until(() => output.log.filter((line) => line.endsWith('successfully created')).length === 3, 'files exist');
