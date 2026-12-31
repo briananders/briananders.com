@@ -60,9 +60,12 @@ ready.document(() => {
 
   const KEYS = {
     BACKSPACE: 'Backspace',
+    DELETE: 'Delete',
     ARROW_LEFT: 'ArrowLeft',
     TAB: 'Tab',
     ARROW_RIGHT: 'ArrowRight',
+    UNIDENTIFIED: 'Unidentified',
+    PROCESS: 'Process',
   } as const;
 
   const EMPTY = '';
@@ -363,7 +366,7 @@ ready.document(() => {
   }
 
   /**
-   * Keydown event handler for letter typing, arrow key navigation, and backspace clearing.
+   * Keydown event handler for letter typing, arrow key navigation, and backspace and delete clearing.
    *
    * @param {KeyboardEvent} evt - Keyboard event.
    * @returns {void}
@@ -386,18 +389,25 @@ ready.document(() => {
         nextInput(srcElement);
         // evt.preventDefault();
         return;
+      case KEYS.DELETE:
+      case KEYS.UNIDENTIFIED:
+      case KEYS.PROCESS:
+        // On-screen keyboards send the last two for every key, then type the letter into the emptied box.
+        resetLetter(srcElement);
+        checkLinesFull();
+        return;
       default:
     }
 
-    if (isLetter(char) && char.length === 1) {
-      resetLetter(srcElement);
-      srcElement.value = char;
-      nextInput(srcElement);
-      evt.preventDefault();
-    } else {
-      resetLetter(srcElement);
-    }
+    // Named keys such as Tab and Shift, and shortcuts such as Ctrl+C, type nothing.
+    if (key.length > 1 || evt.ctrlKey || evt.metaKey) return;
 
+    evt.preventDefault();
+    if (!isLetter(key)) return;
+
+    resetLetter(srcElement);
+    srcElement.value = char;
+    nextInput(srcElement);
     checkLinesFull();
   }
 
