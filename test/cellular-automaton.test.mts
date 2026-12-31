@@ -99,6 +99,23 @@ describe('elementary cellular automaton', () => {
     assert.deepEqual(liveCells(page, 1), [CENTER - 1, CENTER + 1]);
   });
 
+  test('the rule arrows stop at 0 and 255', async (t) => {
+    const page = await loadAutomaton(t);
+    const input = page.query<HTMLInputElement>('#rule');
+
+    changeAndDraw(page, '#rule', '254');
+    page.query('#rule-up-and-down button[value="1"]').click();
+    assert.equal(input.value, '255');
+    page.query('#rule-up-and-down button[value="1"]').click();
+    assert.equal(input.value, '255');
+
+    changeAndDraw(page, '#rule', '1');
+    page.query('#rule-up-and-down button[value="-1"]').click();
+    assert.equal(input.value, '0');
+    page.query('#rule-up-and-down button[value="-1"]').click();
+    assert.equal(input.value, '0');
+  });
+
   test('the height arrows resize the canvas between 1 and 255 rows', async (t) => {
     const page = await loadAutomaton(t);
     const input = page.query<HTMLInputElement>('#height');

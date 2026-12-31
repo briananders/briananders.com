@@ -264,21 +264,39 @@ ready.document(() => {
   }
 
   /**
+   * Reads a `#step/length` hash, accepting any pair that can be drawn.
+   *
+   * @param {string} hash - URL hash, including the leading `#`.
+   * @returns {[number, number] | null} Number of vertices and step, or null if the hash can't be
+   * drawn.
+   */
+  function parseStarHash(hash: string): [number, number] | null {
+    const match = hash.match(/^#(\d+)\/(\d+)$/);
+    if (!match) return null;
+
+    const step = Number(match[1]);
+    const length = Number(match[2]);
+    if (length < Number(nInput.min) || length > Number(nInput.max)) return null;
+    // A step with hundreds of digits becomes Infinity, which matches no point on the circle.
+    if (!Number.isSafeInteger(step)) return null;
+    // A multiple of the length lands back on the first point, so there is no line to draw.
+    if (step % length === 0) return null;
+
+    return [length, step];
+  }
+
+  /**
    * Reads URL hash parameters to restore saved star configuration if provided.
    *
    * @returns {void}
    */
   function checkHash(): void {
-    const { hash } = window.location;
-    if (hash.length) {
-      const config = hash.substr(1);
-
-      const [step, length] = config.split('/');
-
-      nInput.value = String(Number(length));
+    const config = parseStarHash(window.location.hash);
+    if (config) {
+      nInput.value = String(config[0]);
 
       setTimeout(() => {
-        currentConfig = [Number(length), Number(step)];
+        currentConfig = config;
         drawStar(...currentConfig);
 
         scroll();

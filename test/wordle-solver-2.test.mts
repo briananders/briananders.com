@@ -164,6 +164,44 @@ describe('wordle solver with letter frequencies', () => {
     assert.equal(solver.document.activeElement?.id, 'letter-0-0');
   });
 
+  test('keys that type no letter leave the box and its mark alone', async (t) => {
+    const solver = await loadSolver(t);
+    enterGuess(solver, 0, 'c', 'g');
+    const box = letterAt(solver, 0, 0);
+    box.focus();
+
+    ['Tab', 'Shift', 'Control', 'Meta', 'Enter', 'Escape', 'ArrowUp', 'ArrowDown', 'Home', 'F5'].forEach((key) => {
+      const event = press(solver, 0, 0, key);
+      assert.equal(box.value, 'C', key);
+      assert.equal(box.dataset.state, 'correct', key);
+      assert.equal(event.defaultPrevented, false, `${key} still does its usual job`);
+    });
+    ['7', ' ', '-'].forEach((key) => {
+      const event = press(solver, 0, 0, key);
+      assert.equal(box.value, 'C', key);
+      assert.ok(event.defaultPrevented, `"${key}" is not typed next to the letter`);
+    });
+    ['ctrlKey', 'metaKey'].forEach((modifier) => {
+      const event = solver.fire(box, 'keydown', { key: 'r', [modifier]: true });
+      assert.equal(box.value, 'C', modifier);
+      assert.equal(event.defaultPrevented, false, 'browser shortcuts still work');
+    });
+    assert.equal(solver.document.activeElement?.id, 'letter-0-0');
+  });
+
+  test('delete clears a box in place, and so do on-screen keyboards that hide which key was pressed', async (t) => {
+    const solver = await loadSolver(t);
+    ['Delete', 'Unidentified', 'Process'].forEach((key) => {
+      enterGuess(solver, 0, 'c', 'g');
+      letterAt(solver, 0, 0).focus();
+      const event = press(solver, 0, 0, key);
+      assert.equal(letterAt(solver, 0, 0).value, '', key);
+      assert.equal(letterAt(solver, 0, 0).dataset.state, 'wrong', key);
+      assert.equal(event.defaultPrevented, false, `${key} can still type its letter`);
+      assert.equal(solver.document.activeElement?.id, 'letter-0-0', key);
+    });
+  });
+
   test('the board grows one row past the last full row, up to six rows', async (t) => {
     const solver = await loadSolver(t);
     const { height } = solver.query('#board').style;
@@ -218,6 +256,23 @@ describe('wordle solver with letter frequencies', () => {
     assert.equal(solver.query('#results-count').textContent, '5');
   });
 
+  test('scores equally common letters the same, without treating them as repeats', async (t) => {
+    // A to E are each in two words and score 2. F to J are each in one and score 1.
+    const solver = await loadSolver(t, ['abcde', 'edcba', 'fghij']);
+    solver.query('#submit').click();
+    assert.deepEqual([...suggestions(solver)].sort(), ['Abcde (110)', 'Edcba (110)', 'Fghij (105)']);
+    assert.equal(suggestions(solver).at(-1), 'Fghij (105)');
+  });
+
+  test('scores untried words from a lowercase dictionary', async (t) => {
+    const solver = await loadSolver(t);
+    solver.query('#submit').click();
+    // Nothing has been tried yet, so both lists hold the same words with the same scores.
+    assert.deepEqual(suggestions(solver, '#untried-letters'), [
+      'Abcde (115)', 'Abcda (13)', 'Abcab (10)', 'Ababa (6)', 'Aaaaa (1)'
+    ]);
+  });
+
   test('narrows candidates and their letter counts with the board', async (t) => {
     const solver = await loadSolver(t, ['crane', 'crate', 'trace', 'moldy']);
     enterGuess(solver, 0, 'crane', 'ggg-g');
@@ -231,6 +286,18 @@ describe('wordle solver with letter frequencies', () => {
     enterGuess(solver, 0, 'c', 'y');
     solver.query('#submit').click();
     assert.deepEqual(suggestedWords(solver), ['Trace'], 'C is in the word but not first');
+  });
+
+  test('a gray copy of a marked letter only rules out its own place', async (t) => {
+    const solver = await loadSolver(t, ['crane', 'grape', 'crank', 'erase', 'other', 'rebel']);
+    enterGuess(solver, 0, 'eerie', '--y-g');
+    solver.query('#submit').click();
+    assert.deepEqual(suggestedWords(solver).sort(), ['Crane', 'Grape'], 'E is last, but not first or second');
+
+    solver.query('#clear').click();
+    enterGuess(solver, 0, 'eerie', 'y-y--');
+    solver.query('#submit').click();
+    assert.deepEqual(suggestedWords(solver), ['Other'], 'E is third or fourth');
   });
 
   test('suggests words made only of letters not yet tried', async (t) => {

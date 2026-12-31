@@ -6,11 +6,12 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import type { ConsoleOutput } from './helpers/script-runner.mts';
 import {
-  captureConsole, loadScript, makeTempDir, setEnv, stubModules, until
+  captureConsole, loadScript, makeTempDir, projectRoot, setEnv, stubModules, until
 } from './helpers/script-runner.mts';
 
 const require = createRequire(import.meta.url);
 const matter: typeof import('gray-matter') = require('gray-matter');
+const sass: typeof import('sass') = require('sass');
 
 /** Runs the scaffolder with `--path=<pagePath>`, writing into a temporary src folder. */
 function scaffold(t: TestContext, pagePath: string | undefined): { src: string; output: ConsoleOutput } {
@@ -45,11 +46,40 @@ describe('page scaffolder', () => {
     assert.match(script, /ready\.document\(/);
   });
 
+  const modulePaths: Array<[string, string]> = [
+    ['/test', './_modules/document-ready.ts'],
+    ['/posts/a', '../_modules/document-ready.ts'],
+    ['/posts/a/b', '../../_modules/document-ready.ts']
+  ];
+  modulePaths.forEach(([pagePath, modulePath]) => {
+    test(`the script for ${pagePath} requires ${modulePath}`, async (t) => {
+      const { src, output } = scaffold(t, pagePath);
+      await until(() => output.log.filter((line) => line.endsWith('successfully created')).length === 3, 'files exist');
+      const script = readFileSync(path.join(src, `ts${pagePath}.ts`), 'utf8');
+      assert.equal(/require\('(.+)'\)/.exec(script)?.[1], modulePath);
+    });
+  });
+
   test('tells the author how to capture the preview image for this page', async (t) => {
     const { src, output } = scaffold(t, '/posts/other');
     await until(() => output.log.filter((line) => line.endsWith('successfully created')).length === 3, 'files exist');
     const template = readFileSync(path.join(src, 'templates/posts/other.ejs'), 'utf8');
     assert.match(template, /npm run og-images -- \/posts\/other\//);
+  });
+
+  test('the stylesheet compiles without Sass warnings and can use the design system', async (t) => {
+    const { src, output } = scaffold(t, '/posts/styled');
+    await until(() => output.log.filter((line) => line.endsWith('successfully created')).length === 3, 'files exist');
+    const styles = readFileSync(path.join(src, 'styles/posts/styled.scss'), 'utf8');
+
+    const warnings: string[] = [];
+    // An author's first rule: design system names must work without a namespace.
+    const { css } = sass.compileString(styles.replace('{\n\n}', '{\n  padding: space(2);\n}'), {
+      loadPaths: [path.join(projectRoot, 'src/styles'), path.join(projectRoot, 'node_modules')],
+      logger: { warn: (message) => { warnings.push(message); } },
+    });
+    assert.deepEqual(warnings, []);
+    assert.match(css, /\.posts\.styled \{\s+padding: (?!space)/);
   });
 
   test('without a path it explains the argument and creates nothing', (t) => {

@@ -114,6 +114,59 @@ describe('unique stars', () => {
     assert.deepEqual(scrolls, [{ top: 420, behavior: 'instant' }]);
   });
 
+  const limits: Array<[string, string]> = [['#2/5', '5'], ['#9999/20000', '20000']];
+  limits.forEach(([hash, points]) => {
+    test(`a shared address can use the limit of ${points} points`, async (t) => {
+      const { page, scrolls } = await loadStars(t, { hash });
+      page.tick(10);
+      assert.equal(page.query<HTMLInputElement>('#n').value, points);
+      assert.equal(scrolls.length, 1);
+    });
+  });
+
+  const unlistedShapes: Array<[string, number, number[]]> = [
+    ['#2/6', 6, [2, 4, 0]],
+    ['#4/7', 7, [4, 1, 5, 2, 6, 3, 0]],
+    ['#1/5', 5, [1, 2, 3, 4, 0]]
+  ];
+  unlistedShapes.forEach(([hash, points, visited]) => {
+    test(`still draws ${hash}, although the step menu doesn't list it`, async (t) => {
+      const { page } = await loadStars(t, { hash });
+      // Drop the default star that shows until the shared one replaces it.
+      page.context('#star').calls.length = 0;
+      page.tick(10);
+      page.runFrames(10);
+      assert.deepEqual(visitedPoints(page, points), visited);
+    });
+  });
+
+  const invalidHashes: Array<[string, string]> = [
+    ['#main', 'another link on the page'],
+    ['#3', 'no number of points'],
+    ['#3/', 'an empty number of points'],
+    ['#/7', 'an empty step'],
+    ['#3/7/9', 'an extra part'],
+    ['#a/7', 'a step that is not a number'],
+    ['#3/b', 'a number of points that is not a number'],
+    ['#2.5/7', 'a fractional step'],
+    ['#-3/7', 'a negative step'],
+    ['#1/4', 'fewer than 5 points'],
+    ['#3/20001', 'more than 20,000 points'],
+    ['#0/7', 'a step of zero'],
+    ['#7/7', 'a step that never leaves the first point'],
+    [`#${'9'.repeat(400)}/7`, 'a step too large to be a number']
+  ];
+  invalidHashes.forEach(([hash, reason]) => {
+    test(`ignores ${hash.slice(0, 12)} in the address: ${reason}`, async (t) => {
+      const { page, scrolls } = await loadStars(t, { hash });
+      page.tick(10);
+      page.runFrames(10);
+      assert.equal(page.query<HTMLInputElement>('#n').value, '5');
+      assert.deepEqual(visitedPoints(page, 5), [2, 4, 1, 3, 0], 'draws the default star once');
+      assert.deepEqual(scrolls, []);
+    });
+  });
+
   test('does nothing on a page missing its controls', async (t) => {
     const page = await loadPage(t, { body: '<canvas id="star"></canvas>', script: 'posts/unique-stars.ts' });
     assert.equal(page.context('#star').calls.length, 0);

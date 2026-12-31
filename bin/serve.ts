@@ -17,6 +17,12 @@ const app = express();
 app.use(express.static(dir));
 
 // Start the HTTP server to serve static files from the specified directory
-app.listen(port, () => {
-  console.log(`Serving ${dir} on http://localhost:${port}`);
+app.listen(port, (listenError?: Error) => {
+  // Express 5 also calls this back when listening fails, for example on a taken port.
+  if (listenError) {
+    console.error(`Could not serve ${dir}: ${listenError.message}`);
+    process.exit(1);
+  } else {
+    console.log(`Serving ${dir} on http://localhost:${port}`);
+  }
 });

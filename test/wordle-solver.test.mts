@@ -199,6 +199,44 @@ describe('wordle solver', () => {
     assert.equal(solver.document.activeElement?.id, 'letter-0-0');
   });
 
+  test('keys that type no letter leave the box and its mark alone', async (t) => {
+    const solver = await loadSolver(t);
+    enterGuess(solver, 0, 'c', 'g');
+    const box = letterAt(solver, 0, 0);
+    box.focus();
+
+    ['Tab', 'Shift', 'Control', 'Meta', 'Enter', 'Escape', 'ArrowUp', 'ArrowDown', 'Home', 'F5'].forEach((key) => {
+      const event = press(solver, 0, 0, key);
+      assert.equal(box.value, 'C', key);
+      assert.equal(box.dataset.state, 'correct', key);
+      assert.equal(event.defaultPrevented, false, `${key} still does its usual job`);
+    });
+    ['7', ' ', '-'].forEach((key) => {
+      const event = press(solver, 0, 0, key);
+      assert.equal(box.value, 'C', key);
+      assert.ok(event.defaultPrevented, `"${key}" is not typed next to the letter`);
+    });
+    ['ctrlKey', 'metaKey'].forEach((modifier) => {
+      const event = solver.fire(box, 'keydown', { key: 'r', [modifier]: true });
+      assert.equal(box.value, 'C', modifier);
+      assert.equal(event.defaultPrevented, false, 'browser shortcuts still work');
+    });
+    assert.equal(solver.document.activeElement?.id, 'letter-0-0');
+  });
+
+  test('delete clears a box in place, and so do on-screen keyboards that hide which key was pressed', async (t) => {
+    const solver = await loadSolver(t);
+    ['Delete', 'Unidentified', 'Process'].forEach((key) => {
+      enterGuess(solver, 0, 'c', 'g');
+      letterAt(solver, 0, 0).focus();
+      const event = press(solver, 0, 0, key);
+      assert.equal(letterAt(solver, 0, 0).value, '', key);
+      assert.equal(letterAt(solver, 0, 0).dataset.state, 'wrong', key);
+      assert.equal(event.defaultPrevented, false, `${key} can still type its letter`);
+      assert.equal(solver.document.activeElement?.id, 'letter-0-0', key);
+    });
+  });
+
   test('the board grows one row past the last full row, up to six rows', async (t) => {
     const solver = await loadSolver(t);
     const { height } = solver.query('#board').style;
@@ -257,6 +295,18 @@ describe('wordle solver', () => {
     enterGuess(solver, 0, 'c', 'y');
     solver.query('#submit').click();
     assert.deepEqual(suggestions(solver), ['trace'], 'C is in the word but not first');
+  });
+
+  test('a gray copy of a marked letter only rules out its own place', async (t) => {
+    const solver = await loadSolver(t, ['crane', 'grape', 'crank', 'erase', 'other', 'rebel']);
+    enterGuess(solver, 0, 'eerie', '--y-g');
+    solver.query('#submit').click();
+    assert.deepEqual(suggestions(solver).sort(), ['crane', 'grape'], 'E is last, but not first or second');
+
+    solver.query('#clear').click();
+    enterGuess(solver, 0, 'eerie', 'y-y--');
+    solver.query('#submit').click();
+    assert.deepEqual(suggestions(solver), ['other'], 'E is third or fourth');
   });
 
   test('shows no words when nothing fits', async (t) => {

@@ -113,6 +113,20 @@ describe('minesweeper', () => {
     assert.ok(!tile(game, [7, 6]).classList.contains('active'), 'the finished board stops responding');
   });
 
+  test('hitting a mine with one safe square left is only a loss', async (t) => {
+    const game = await loadGame(t);
+    // The flag keeps this one safe square closed while the rest of the board opens.
+    flag(game, [0, 2]);
+    tile(game, [7, 7]).click();
+    assert.equal(labelsWith(game, 'active').length, 53);
+    tile(game, [0, 0]).click();
+
+    const face = game.query('.face-button');
+    assert.ok(face.classList.contains('dead'));
+    assert.ok(!face.classList.contains('sunglasses'), 'the win face stays hidden');
+    assert.deepEqual(labelsWith(game, 'flag'), ['0-2'], 'the mines are not flagged as they are after a win');
+  });
+
   test('right-clicking toggles a flag, protects the square and updates the mine count', async (t) => {
     const game = await loadGame(t);
     tile(game, [2, 2]).click();
@@ -130,6 +144,31 @@ describe('minesweeper', () => {
 
     flag(game, [2, 2]);
     assert.deepEqual(labelsWith(game, 'flag'), [], 'an open square cannot be flagged');
+  });
+
+  test('a new board shows its mine count, at every difficulty and after a restart', async (t) => {
+    const game = await loadGame(t);
+    assert.equal(display(game, '.mine-count-down'), '010');
+    game.setValue('select[name=difficulty]', 'intermediate');
+    assert.equal(display(game, '.mine-count-down'), '040');
+    game.setValue('select[name=difficulty]', 'expert');
+    assert.equal(display(game, '.mine-count-down'), '099');
+
+    flag(game, [0, 0]);
+    assert.equal(display(game, '.mine-count-down'), '098');
+    game.query('.face-button').click();
+    assert.equal(display(game, '.mine-count-down'), '099');
+  });
+
+  test('the mine count stops at zero when there are more flags than mines', async (t) => {
+    const game = await loadGame(t);
+    const squares = tiles(game).slice(0, 12);
+    squares.forEach((square) => game.fire(square, 'contextmenu'));
+    assert.equal(display(game, '.mine-count-down'), '000');
+
+    // Removing flags counts from the real total, not from the zero on display.
+    squares.slice(0, 3).forEach((square) => game.fire(square, 'contextmenu'));
+    assert.equal(display(game, '.mine-count-down'), '001');
   });
 
   test('clicking a number opens its neighbors once enough flags surround it', async (t) => {
@@ -159,6 +198,19 @@ describe('minesweeper', () => {
     tile(game, [0, 0]).click();
     game.tick(5000);
     assert.equal(display(game, '.time'), '001');
+  });
+
+  test('the timer keeps up with real time', async (t) => {
+    const game = await loadGame(t);
+    /** Plays on in small steps, because one long tick shows every poll the same final time. */
+    const playFor = (seconds: number): void => {
+      for (let step = 0; step < seconds * 10; step += 1) game.tick(100);
+    };
+    tile(game, [2, 2]).click();
+    playFor(10);
+    assert.equal(display(game, '.time'), '010');
+    playFor(113);
+    assert.equal(display(game, '.time'), '123');
   });
 
   test('the face looks surprised while a square is pressed, until the game ends', async (t) => {

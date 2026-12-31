@@ -269,7 +269,8 @@ function createFractalCore(): FractalCore {
       if (dist < eps) {
         result.root = r;
         // Quadratic convergence: fractional step from how far under eps we landed.
-        result.n = n + Math.log(Math.log(eps) / Math.log(dist)) / LOG2 + 1;
+        // Starting on a root lands at distance 0, which makes the step count -Infinity, so stop at 0.
+        result.n = Math.max(0, n + Math.log(Math.log(eps) / Math.log(dist)) / LOG2 + 1);
         return;
       }
     }

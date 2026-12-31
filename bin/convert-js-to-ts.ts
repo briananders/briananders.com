@@ -159,10 +159,9 @@ function rewriteSpecifier(
   if (updated.endsWith('.mjs')) {
     return `${updated.slice(0, -4)}.mts`;
   }
-  if (path.extname(updated) !== '') {
-    return updated;
-  }
 
+  // Look on disk even when the name has a dot: `./foo.test` can mean foo.test.ts,
+  // while `./data.json` finds no data.json.ts and stays as it is.
   const directCandidate = path.resolve(targetFileDir, `${updated}.ts`);
   if (knownTargets.has(directCandidate) || fs.existsSync(directCandidate)) {
     return `${updated}.ts`;
@@ -199,7 +198,15 @@ function rewriteRelativeSpecifiers(
     },
   );
 
-  return afterRequire.replace(
+  const afterDynamicImport = afterRequire.replace(
+    /(\bimport\s*\(\s*)(['"])([^'"]+)\2/g,
+    (_match: string, prefix: string, quote: string, spec: string) => {
+      const nextSpec = rewriteSpecifier(spec, targetDir, knownTargets);
+      return `${prefix}${quote}${nextSpec}${quote}`;
+    },
+  );
+
+  return afterDynamicImport.replace(
     /((?:import|export)\s+(?:[\s\S]*?\s+from\s+)?)(['"])([^'"]+)\2/g,
     (_match: string, prefix: string, quote: string, spec: string) => {
       const nextSpec = rewriteSpecifier(spec, targetDir, knownTargets);

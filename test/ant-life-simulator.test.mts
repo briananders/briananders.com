@@ -200,6 +200,18 @@ describe('ant life board', () => {
     assert.equal(ends, 1);
   });
 
+  test('anteaters that keep moving starve just as fast', async (t) => {
+    const world = await createWorld(t, PACKED_ANTS, PACKED_ANT_EATERS);
+    // Pace between two columns, well away from the ants.
+    const pacing = [RIGHT, LEFT];
+    for (let turn = 0; turn < 12; turn += 1) runTurn(world, RIGHT, pacing[turn % 2]);
+    assert.equal(world.board.getScores().antEatersCount, 20);
+
+    runTurn(world, RIGHT, RIGHT);
+    assert.equal(world.board.getScores().antEatersCount, 0);
+    assert.equal(world.board.getScores().antEatersKilled, 20);
+  });
+
   /** Runs a turn up to, but not including, the breeding phases. */
   function runToBreeding({ board, random, tick }: World): void {
     board.move();
@@ -226,6 +238,25 @@ describe('ant life board', () => {
     world.tick(PHASE_MS);
     assert.equal(world.board.getScores().antEatersCount, 21);
     assert.equal(world.at([1, 0]), 'anteater');
+  });
+
+  test('an anteater born where another starved starts out fed', async (t) => {
+    // On the first turn (0, 5) and (0, 6) eat one ant each, so they outlive the rest by a turn.
+    const world = await createWorld(t, [[1, 6], [1, 7], ...PACKED_ANTS.slice(0, 48)], PACKED_ANT_EATERS);
+    runTurn(world, LEFT, LEFT);
+    assert.equal(world.board.getScores().antsEaten, 2);
+    for (let turn = 1; turn < 12; turn += 1) runTurn(world, RIGHT, LEFT);
+
+    runToBreeding(world);
+    assert.equal(world.board.getScores().antEatersCount, 2);
+    assert.equal(world.at([0, 4]), '');
+    world.random.queue = [0.12, 0, 0];
+    world.tick(2 * PHASE_MS);
+    assert.equal(world.at([0, 4]), 'anteater');
+
+    runTurn(world, RIGHT, LEFT);
+    assert.equal(world.board.getScores().antEatersCount, 1, 'the parents starve');
+    assert.equal(world.at([0, 4]), 'anteater', 'the newborn lives on');
   });
 
   test('neighboring ants breed into an empty square half the time', async (t) => {

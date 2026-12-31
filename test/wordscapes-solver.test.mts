@@ -10,7 +10,7 @@ const WORDS = ['tea', 'at', 'team', 'eat', 'meat', 'tee', 'steam', 'ate'];
 const page = { goldenPath: '/posts/wordscapes-solver/', script: 'posts/wordscapes-solver.ts' };
 
 /** Answers the dictionary request with a small word list, and any other URL with an empty one. */
-function stubDictionary(window: DOMWindow): void {
+function stubDictionary(window: DOMWindow, words: string[]): void {
   /** Stand-in request that responds as soon as the timers advance. */
   class DictionaryRequest extends window.EventTarget {
     responseText = '';
@@ -25,7 +25,7 @@ function stubDictionary(window: DOMWindow): void {
     /** Responds on the next timer tick. */
     send(): void {
       const isDictionary = this.url === DICTIONARY_URL;
-      this.responseText = JSON.stringify(WORDS.filter(() => isDictionary));
+      this.responseText = JSON.stringify(words.filter(() => isDictionary));
       window.setTimeout(() => this.dispatchEvent(new window.Event('load')), 1);
     }
   }
@@ -33,8 +33,8 @@ function stubDictionary(window: DOMWindow): void {
 }
 
 /** Loads the solver with its dictionary already in place. */
-async function loadSolver(t: TestContext): Promise<BrowserPage> {
-  const solver = await loadPage(t, { ...page, setup: stubDictionary });
+async function loadSolver(t: TestContext, words = WORDS): Promise<BrowserPage> {
+  const solver = await loadPage(t, { ...page, setup: (window) => stubDictionary(window, words) });
   solver.tick(1);
   return solver;
 }
@@ -65,12 +65,32 @@ describe('wordscapes solver', () => {
     ]);
   });
 
+  test('gives each group one paragraph, with no empty ones', async (t) => {
+    const solver = await loadSolver(t);
+    solve(solver, 'aemt');
+    const paragraphs = [...solver.document.querySelectorAll('#results p')].map((p) => p.textContent.trim());
+    assert.deepEqual(paragraphs, ['meat, team', 'ate, eat, tea']);
+  });
+
   test('uses each letter only as often as it was entered', async (t) => {
     const solver = await loadSolver(t);
     solve(solver, 'te');
     assert.deepEqual(resultGroups(solver), []);
     solve(solver, 'tee');
     assert.deepEqual(resultGroups(solver), [['3 Letter Words', 'tee']]);
+  });
+
+  test('ignores the case of the letters and of the dictionary', async (t) => {
+    await t.test('uppercase letters', async (st) => {
+      const solver = await loadSolver(st);
+      solve(solver, 'TEe');
+      assert.deepEqual(resultGroups(solver), [['3 Letter Words', 'tee']]);
+    });
+    await t.test('uppercase dictionary', async (st) => {
+      const solver = await loadSolver(st, ['TEE', 'TEA']);
+      solve(solver, 'tee');
+      assert.deepEqual(resultGroups(solver), [['3 Letter Words', 'TEE']]);
+    });
   });
 
   test('clears old results when nothing matches', async (t) => {

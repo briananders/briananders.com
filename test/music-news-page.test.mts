@@ -139,6 +139,17 @@ function assertClose(actual: number, expected: number): void {
 }
 
 /**
+ * Asserts that screen readers can reach the first copy of each row and no other.
+ */
+function assertOnlyFirstCopyExposed(page: BrowserPage): void {
+  tracks(page).forEach((track) => {
+    const exposed = track.querySelectorAll('.music-news-marquee-segment:not([aria-hidden])');
+    assert.equal(exposed.length, 1);
+    assert.equal(exposed[0], track.firstElementChild);
+  });
+}
+
+/**
  * Runs the measuring frame and the first, motionless animation frame.
  */
 function startMarquee(page: BrowserPage): void {
@@ -169,11 +180,31 @@ describe('music news page', () => {
 
   test('screen readers get one copy of each row at first', async (t) => {
     const { page } = await loadMusicNews(t);
-    tracks(page).forEach((track) => {
-      const exposed = track.querySelectorAll('.music-news-marquee-segment:not([aria-hidden])');
-      assert.equal(exposed.length, 1);
-      assert.equal(exposed[0], track.firstElementChild);
-    });
+    assertOnlyFirstCopyExposed(page);
+  });
+
+  test('screen readers still get only the first copy after copies are added', async (t) => {
+    const { page } = await loadMusicNews(t);
+    startMarquee(page);
+    tracks(page).forEach((track) => assert.equal(track.childElementCount, SEGMENTS));
+    assertOnlyFirstCopyExposed(page);
+  });
+
+  test('screen readers get the new first copy when scrolling changes which one that is', async (t) => {
+    const { page } = await loadMusicNews(t, { random: () => 0 });
+    startMarquee(page);
+    const originals = tracks(page).map((track) => track.firstElementChild);
+    wheel(page, { deltaX: -90000 });
+    page.runFrames(1, FRAME_MS);
+    tracks(page).forEach((track, row) => assert.notEqual(track.firstElementChild, originals[row], 'a copy was added'));
+    assertOnlyFirstCopyExposed(page);
+
+    for (let frame = 0; frame < 60; frame += 1) {
+      wheel(page, { deltaX: 90000 });
+      page.runFrames(1, FRAME_MS);
+    }
+    originals.forEach((segment) => assert.equal(segment?.isConnected, false, 'the original scrolled off'));
+    assertOnlyFirstCopyExposed(page);
   });
 
   test('fills four viewports of names, then scrolls lower rows faster', async (t) => {
@@ -243,7 +274,7 @@ describe('music news page', () => {
   });
 
   test('scrolling backward past the start adds a copy in front', async (t) => {
-    const { page } = await loadMusicNews(t);
+    const { page } = await loadMusicNews(t, { random: () => 0 });
     startMarquee(page);
     const [before] = offsets(page);
     wheel(page, { deltaX: -90000 });
@@ -277,8 +308,31 @@ describe('music news page', () => {
     assertClose(offsets(page)[0], 250 + 1.4);
   });
 
-  test('refills the rows when names get narrower', async (t) => {
+  test('starts each row at its own random offset when the layout is ready at once', async (t) => {
+    const draws = [0.2, 0.5, 0.8];
+    const { page } = await loadMusicNews(t, { random: () => draws.shift() ?? 0 });
+    startMarquee(page);
+    const [first, second, third] = offsets(page);
+    assertClose(first, 100);
+    assertClose(second, 250);
+    assertClose(third, 400);
+  });
+
+  test('resizing keeps each row where it is', async (t) => {
     const { page, layout } = await loadMusicNews(t);
+    startMarquee(page);
+    const before = offsets(page);
+    layout.segmentWidth = SEGMENT_WIDTH + 100;
+    layout.notifyResize();
+    page.fire(page.window, 'resize');
+    page.tick(150);
+    page.runFrames(1, 0);
+    // The rows only scroll on: one frame counts the 150ms wait as at most 100ms.
+    [1.4, 2.3, 3.2].forEach((step, row) => assertClose(offsets(page)[row], before[row] + step));
+  });
+
+  test('refills the rows when names get narrower', async (t) => {
+    const { page, layout } = await loadMusicNews(t, { random: () => 0 });
     startMarquee(page);
     layout.segmentWidth = 256;
     layout.notifyResize();
@@ -286,7 +340,7 @@ describe('music news page', () => {
   });
 
   test('waits for window resizing to settle before measuring again', async (t) => {
-    const { page, layout } = await loadMusicNews(t);
+    const { page, layout } = await loadMusicNews(t, { random: () => 0 });
     startMarquee(page);
     layout.segmentWidth = 256;
     page.fire(page.window, 'resize');
@@ -327,6 +381,32 @@ describe('music news page', () => {
     assert.equal(page.query('#music-news-bands-queried-wrap').hidden, true);
     assert.equal(page.pendingFrames(), 0);
     assert.equal(layout.observersConnected, 0);
+  });
+
+  test('stops a marquee that has not drawn its first frame', async (t) => {
+    const { page } = await loadMusicNews(t, { archivedBands: [] });
+    assert.equal(page.pendingFrames(), 1, 'the first frame is still waiting');
+    page.query('#music-news-history-prev').click();
+    await page.flush();
+    assert.equal(page.query('#music-news-bands-queried-wrap').hidden, true);
+    assert.equal(page.pendingFrames(), 0);
+    page.runFrames(3, FRAME_MS);
+    assert.equal(page.pendingFrames(), 0);
+  });
+
+  test('starts one new marquee after stopping one early', async (t) => {
+    const { page } = await loadMusicNews(t, { archivedBands: [] });
+    page.query('#music-news-history-prev').click();
+    await page.flush();
+    page.query('#music-news-history-next').click();
+    await page.flush();
+    assert.equal(page.query('#music-news-bands-queried-wrap').hidden, false);
+    startMarquee(page);
+    assert.equal(page.pendingFrames(), 1, 'only one loop is running');
+
+    const [before] = offsets(page);
+    page.runFrames(1, FRAME_MS);
+    assertClose(offsets(page)[0] - before, 1.4);
   });
 
   test('reduced motion shows still rows, repeating names to fill all three', async (t) => {

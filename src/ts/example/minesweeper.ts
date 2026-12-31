@@ -417,6 +417,8 @@ function setMines(): void {
  * Counts unrevealed tiles to determine if win condition is met (all non-mine tiles revealed).
  */
 function countUnrevealed(): void {
+  // A mine that was just hit counts as revealed, so a lost board can look like a cleared one.
+  if (state.gameOver) return;
   const { mineCount } = getDifficulty();
   const unrevealedCells = gameAsArray().filter((cell) => !cell.isRevealed);
   if (unrevealedCells.length === mineCount) {
@@ -456,7 +458,8 @@ function updateFlagCount(): void {
   );
 
   mines.flagCount = game.reduce(arrayReducer, 0);
-  mines.minesMinusFlags = mineCount - mines.flagCount;
+  // The digit sprite has no minus sign, so extra flags hold the display at zero.
+  mines.minesMinusFlags = Math.max(0, mineCount - mines.flagCount);
 
   updateFlagElements();
 }
@@ -496,10 +499,11 @@ function watchTableFirstClick(): void {
  */
 function runLoop(): void {
   if (state.isPlaying && time.date !== undefined) {
-    if (Date.now() - time.date > 1000) {
-      time.value++;
+    // Measured from the start of play, so late polls never add up to a slow clock.
+    const elapsedSeconds = Math.floor((Date.now() - time.date) / 1000);
+    if (elapsedSeconds !== time.value) {
+      time.value = elapsedSeconds;
       updateTimeElements();
-      time.date = Date.now();
     }
     setTimeout(runLoop, 200);
   }
@@ -547,7 +551,7 @@ function reset(): void {
   time.value = 0;
   time.date = undefined;
   mines.flagCount = 0;
-  mines.minesMinusFlags = 0;
+  mines.minesMinusFlags = getDifficulty().mineCount;
   state.hasWon = false;
   state.gameOver = false;
   state.isPlaying = false;

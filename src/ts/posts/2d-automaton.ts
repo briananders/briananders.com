@@ -178,7 +178,7 @@ function reset(): void {
   canvasContext.clearRect(0, 0, canvas.width, canvas.height);
   rule = Number(ruleInput.value);
   ruleString = `000000000000000000000${rule.toString(2)}`; // leading zeros on binary rule
-  ruleString = ruleString.substr(ruleString.length - 8); // must be 8 characters long
+  ruleString = ruleString.substr(ruleString.length - 16); // one character for each of the 16 neighbor combinations
   ruleString = reverse(ruleString);
 
   thenPlane = resetPlane();
@@ -215,7 +215,7 @@ function addEventListeners(): void {
         newRule += iterator;
       }
 
-      ruleInput.value = String(newRule);
+      ruleInput.value = String(Math.max(MIN, Math.min(MAX, newRule)));
       reset();
     });
   });

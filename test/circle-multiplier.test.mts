@@ -108,7 +108,7 @@ describe('circle multiplier', () => {
     assert.equal(centers(page).length, 3 + 4);
   });
 
-  test('stops multiplying at about a thousand circles and caps their speed', async (t) => {
+  test('stops multiplying at 1,024 circles and caps their speed', async (t) => {
     // Circles wider than the canvas bounce on every step, so their number explodes.
     const page = await loadCanvasPage(t, new Array<number>(20000).fill(0.999));
     clickCanvas(page, 50, 50);
@@ -116,7 +116,7 @@ describe('circle multiplier', () => {
     page.context().calls.length = 0;
     page.tick(FRAME_MS);
     const perStep = centers(page).length / 2;
-    assert.ok(perStep >= 1024 && perStep <= 1025, `${perStep} circles`);
+    assert.equal(perStep, 1024);
 
     page.query('#pause-button').click();
     const logged = (console.log as unknown as Mock<typeof console.log>).mock.calls.at(-1)?.arguments;
