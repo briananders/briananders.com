@@ -383,6 +383,32 @@ describe('music news page', () => {
     assert.equal(layout.observersConnected, 0);
   });
 
+  test('stops a marquee that has not drawn its first frame', async (t) => {
+    const { page } = await loadMusicNews(t, { archivedBands: [] });
+    assert.equal(page.pendingFrames(), 1, 'the first frame is still waiting');
+    page.query('#music-news-history-prev').click();
+    await page.flush();
+    assert.equal(page.query('#music-news-bands-queried-wrap').hidden, true);
+    assert.equal(page.pendingFrames(), 0);
+    page.runFrames(3, FRAME_MS);
+    assert.equal(page.pendingFrames(), 0);
+  });
+
+  test('starts one new marquee after stopping one early', async (t) => {
+    const { page } = await loadMusicNews(t, { archivedBands: [] });
+    page.query('#music-news-history-prev').click();
+    await page.flush();
+    page.query('#music-news-history-next').click();
+    await page.flush();
+    assert.equal(page.query('#music-news-bands-queried-wrap').hidden, false);
+    startMarquee(page);
+    assert.equal(page.pendingFrames(), 1, 'only one loop is running');
+
+    const [before] = offsets(page);
+    page.runFrames(1, FRAME_MS);
+    assertClose(offsets(page)[0] - before, 1.4);
+  });
+
   test('reduced motion shows still rows, repeating names to fill all three', async (t) => {
     const { page } = await loadMusicNews(t, { bands: ['A', 'B'], matchingMedia: [REDUCED_MOTION] });
     const rows = [...page.document.querySelectorAll('.music-news-marquee-row--static')];

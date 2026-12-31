@@ -315,7 +315,8 @@ function initBandsMarquee(marqueeRootEl: HTMLElement | null, bandsList: string[]
     resizeObserver.observe(viewport);
   }
 
-  requestAnimationFrame(() => {
+  // Keep this frame's ID too, so stopping before it runs cancels it.
+  rafId = requestAnimationFrame(() => {
     remeasure();
     lastTs = null;
     rafId = requestAnimationFrame(tick);
