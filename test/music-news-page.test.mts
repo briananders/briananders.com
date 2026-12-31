@@ -139,6 +139,17 @@ function assertClose(actual: number, expected: number): void {
 }
 
 /**
+ * Asserts that screen readers can reach the first copy of each row and no other.
+ */
+function assertOnlyFirstCopyExposed(page: BrowserPage): void {
+  tracks(page).forEach((track) => {
+    const exposed = track.querySelectorAll('.music-news-marquee-segment:not([aria-hidden])');
+    assert.equal(exposed.length, 1);
+    assert.equal(exposed[0], track.firstElementChild);
+  });
+}
+
+/**
  * Runs the measuring frame and the first, motionless animation frame.
  */
 function startMarquee(page: BrowserPage): void {
@@ -169,11 +180,31 @@ describe('music news page', () => {
 
   test('screen readers get one copy of each row at first', async (t) => {
     const { page } = await loadMusicNews(t);
-    tracks(page).forEach((track) => {
-      const exposed = track.querySelectorAll('.music-news-marquee-segment:not([aria-hidden])');
-      assert.equal(exposed.length, 1);
-      assert.equal(exposed[0], track.firstElementChild);
-    });
+    assertOnlyFirstCopyExposed(page);
+  });
+
+  test('screen readers still get only the first copy after copies are added', async (t) => {
+    const { page } = await loadMusicNews(t);
+    startMarquee(page);
+    tracks(page).forEach((track) => assert.equal(track.childElementCount, SEGMENTS));
+    assertOnlyFirstCopyExposed(page);
+  });
+
+  test('screen readers get the new first copy when scrolling changes which one that is', async (t) => {
+    const { page } = await loadMusicNews(t, { random: () => 0 });
+    startMarquee(page);
+    const originals = tracks(page).map((track) => track.firstElementChild);
+    wheel(page, { deltaX: -90000 });
+    page.runFrames(1, FRAME_MS);
+    tracks(page).forEach((track, row) => assert.notEqual(track.firstElementChild, originals[row], 'a copy was added'));
+    assertOnlyFirstCopyExposed(page);
+
+    for (let frame = 0; frame < 60; frame += 1) {
+      wheel(page, { deltaX: 90000 });
+      page.runFrames(1, FRAME_MS);
+    }
+    originals.forEach((segment) => assert.equal(segment?.isConnected, false, 'the original scrolled off'));
+    assertOnlyFirstCopyExposed(page);
   });
 
   test('fills four viewports of names, then scrolls lower rows faster', async (t) => {
