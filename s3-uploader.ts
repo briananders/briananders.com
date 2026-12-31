@@ -1,8 +1,9 @@
 /**
  * @fileoverview Deploys the briananders.com static site package to AWS S3.
  *
- * Syncs the local build output to S3, deleting stale files and uploading new or
- * changed ones. Dynamic files (HTML, XML, JSON, TXT, ICO) are always re-uploaded
+ * Syncs the local build output to S3, uploading new or changed files and then
+ * deleting objects that are no longer in the build, so no page goes missing during
+ * a deploy. Dynamic files (HTML, XML, JSON, TXT, ICO) are always re-uploaded
  * to guarantee fresh content. Paths in s3-upload-allowlist.json are never deleted,
  * preserving external data managed by separate repositories.
  *
@@ -374,7 +375,7 @@ const alwaysSwapFiles = (fileName: string): boolean => SWAP_FILES_REGEXES.some((
 
 /**
  * Main deployment entry point: scans S3 bucket and local package directory,
- * calculates diffs, deletes obsolete objects, uploads new/changed objects, and invalidates CloudFront.
+ * calculates diffs, uploads new/changed objects, deletes obsolete objects, and invalidates CloudFront.
  */
 async function main(): Promise<void> {
   const [s3FileList, packageGlob] = await Promise.all([
@@ -393,8 +394,7 @@ async function main(): Promise<void> {
   );
 
   const s3DeleteList = s3FileList.filter((s3File) => !isAllowlisted(s3File)
-    && (!packageSet.has(dir.package + s3File)
-    || alwaysSwapFiles(s3File)));
+    && !packageSet.has(dir.package + s3File));
 
   const toUploadList = packageGlob.filter((packageFile) => !fs.lstatSync(packageFile).isDirectory()
     && (
@@ -406,8 +406,9 @@ async function main(): Promise<void> {
 
   const s3DeleteListTranslate: S3DeleteObject[] = s3DeleteList.map((file) => ({ Key: file }));
 
-  const deleteFailures = await deleteS3Files(s3DeleteListTranslate);
+  // Upload first: a failed upload must leave the live site untouched by deletes.
   await uploadFiles(toUploadList);
+  const deleteFailures = await deleteS3Files(s3DeleteListTranslate);
 
   console.log('Upload Complete');
 

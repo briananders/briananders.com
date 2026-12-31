@@ -199,7 +199,7 @@ function uploadedKeys({ uploads }: DeployResult): string[] {
 }
 
 describe('s3 uploader', () => {
-  test('deletes stale and always-fresh objects, then uploads new and always-fresh files', async (t) => {
+  test('uploads new and always-fresh files, then deletes only objects missing from the build', async (t) => {
     const result = await deploy(t, {
       bucketKeys: ['index.html', 'old/index.html', 'images/kept.abc.png', 'images/gone.png', 'favicon.ico'],
       files: {
@@ -210,16 +210,16 @@ describe('s3 uploader', () => {
       },
     });
 
-    assert.deepEqual(result.deleteBatches, [['index.html', 'old/index.html', 'images/gone.png', 'favicon.ico']]);
+    assert.deepEqual(result.deleteBatches, [['old/index.html', 'images/gone.png']]);
     assert.deepEqual(
       uploadedKeys(result),
       ['favicon.ico', 'index.html', 'styles/main.def.css'],
       'an unchanged hashed image is not uploaded again',
     );
     assert.equal(result.uploads.find(({ Key }) => Key === 'index.html')?.body, '<p>new</p>');
-    assert.ok(result.calls.lastIndexOf('delete') < result.calls.indexOf('upload'));
+    assert.deepEqual(result.calls, ['list', 'upload', 'upload', 'upload', 'delete']);
     assert.deepEqual(result.exitCodes, []);
-    assert.ok(result.output.log.includes('7 files to change'));
+    assert.ok(result.output.log.includes('5 files to change'));
     assert.ok(result.output.log.includes('3/3: 100%'));
   });
 
@@ -294,12 +294,12 @@ describe('s3 uploader', () => {
     assert.ok(result.clientConfigs.every(({ credentials }) => credentials.accessKeyId === 'fake-access-key'));
   });
 
-  test('a production deploy uses the www bucket and invalidates every path once uploads finish', async (t) => {
+  test('a production deploy uses the www bucket and invalidates every path last', async (t) => {
     const result = await deploy(t, {
       bucketKeys: ['old.css'], files: { 'index.html': 'x', 'b.css': 'x' }, env: { NODE_ENV: 'production' },
     });
     assert.deepEqual([...result.buckets], ['www.briananders.com']);
-    assert.deepEqual(result.calls, ['list', 'delete', 'upload', 'upload', 'invalidate']);
+    assert.deepEqual(result.calls, ['list', 'upload', 'upload', 'delete', 'invalidate']);
     assert.equal(result.invalidations[0].DistributionId, 'FAKEDISTRIBUTION');
     assert.deepEqual(result.invalidations[0].InvalidationBatch.Paths.Items, ['/*']);
   });
@@ -335,10 +335,19 @@ describe('s3 uploader', () => {
     assert.match(result.output.error[0], /list was denied/);
   });
 
-  test('exits 1 without uploading when a delete fails', async (t) => {
+  test('exits 1 with the new files in place when a delete fails', async (t) => {
     const result = await deploy(t, { bucketKeys: ['old.css'], files: { 'a.css': 'x' }, failOn: 'delete' });
     assert.deepEqual(result.exitCodes, [1]);
-    assert.deepEqual(result.uploads, []);
+    assert.deepEqual(uploadedKeys(result), ['a.css']);
+  });
+
+  test('leaves every object in the bucket when an upload fails', async (t) => {
+    const result = await deploy(t, {
+      bucketKeys: ['index.html', 'old.html', 'old.css'], files: { 'index.html': 'x' }, failOn: 'upload',
+    });
+    assert.deepEqual(result.exitCodes, [1]);
+    assert.deepEqual(result.calls, ['list', 'upload']);
+    assert.deepEqual(result.deleteBatches, []);
   });
 
   test('names every object S3 refuses to delete, finishes the deploy, then exits 1', async (t) => {
