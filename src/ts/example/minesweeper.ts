@@ -417,6 +417,8 @@ function setMines(): void {
  * Counts unrevealed tiles to determine if win condition is met (all non-mine tiles revealed).
  */
 function countUnrevealed(): void {
+  // A mine that was just hit counts as revealed, so a lost board can look like a cleared one.
+  if (state.gameOver) return;
   const { mineCount } = getDifficulty();
   const unrevealedCells = gameAsArray().filter((cell) => !cell.isRevealed);
   if (unrevealedCells.length === mineCount) {

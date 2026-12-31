@@ -113,6 +113,20 @@ describe('minesweeper', () => {
     assert.ok(!tile(game, [7, 6]).classList.contains('active'), 'the finished board stops responding');
   });
 
+  test('hitting a mine with one safe square left is only a loss', async (t) => {
+    const game = await loadGame(t);
+    // The flag keeps this one safe square closed while the rest of the board opens.
+    flag(game, [0, 2]);
+    tile(game, [7, 7]).click();
+    assert.equal(labelsWith(game, 'active').length, 53);
+    tile(game, [0, 0]).click();
+
+    const face = game.query('.face-button');
+    assert.ok(face.classList.contains('dead'));
+    assert.ok(!face.classList.contains('sunglasses'), 'the win face stays hidden');
+    assert.deepEqual(labelsWith(game, 'flag'), ['0-2'], 'the mines are not flagged as they are after a win');
+  });
+
   test('right-clicking toggles a flag, protects the square and updates the mine count', async (t) => {
     const game = await loadGame(t);
     tile(game, [2, 2]).click();
