@@ -202,6 +202,8 @@ ready.document(() => {
 
   let cachedRating: string | null = null;
   let cachedMovies: MovieItem[] | null = null;
+  // Counts refreshes, so an answer can tell whether a newer selection has replaced it.
+  let latestRefresh = 0;
 
   /**
    * Sorts, filters, and displays the list of movie items in the DOM grid.
@@ -231,6 +233,8 @@ ready.document(() => {
     const rating = ratingDropdown.value;
     const contentTypeFilter = contentTypeDropdown.value;
     const sortKey = sortDropdown.value;
+    latestRefresh += 1;
+    const thisRefresh = latestRefresh;
 
     const url = new URL(window.location.href);
     if (sortKey === 'year-asc') {
@@ -252,12 +256,14 @@ ready.document(() => {
     fetchRating(
       rating,
       (movies) => {
+        if (thisRefresh !== latestRefresh) return;
         cachedRating = rating;
         cachedMovies = movies;
         loading.style.display = 'none';
         renderMoviesList(movies, contentTypeFilter, sortKey);
       },
       () => {
+        if (thisRefresh !== latestRefresh) return;
         cachedRating = null;
         cachedMovies = null;
         loading.style.display = 'none';
