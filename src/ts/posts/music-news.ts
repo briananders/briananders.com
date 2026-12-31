@@ -179,6 +179,24 @@ function initBandsMarquee(marqueeRootEl: HTMLElement | null, bandsList: string[]
   }
 
   /**
+   * Measures a row's segment width and fills its lookahead buffer. Does nothing until layout is ready.
+   *
+   * @param {Object} t - The track state object.
+   * @param {number} vpWidth - Viewport width in pixels.
+   */
+  function measureTrack(t: MarqueeTrack, vpWidth: number): void {
+    const seg = t.el.querySelector('.music-news-marquee-segment');
+    if (!seg) return;
+    const w = seg.getBoundingClientRect().width;
+    if (w <= 0) return;
+    // Randomize the starting offset so rows begin at different points in the list.
+    // Only the first measurement does this: a resize must not make the rows jump.
+    if (!t.unitWidth) t.position = Math.random() * w;
+    t.unitWidth = w;
+    ensureBuffer(t, vpWidth);
+  }
+
+  /**
    * Main animation loop step function. Updates positions, handles wrap-around, and shifts transforms.
    *
    * @param {DOMHighResTimeStamp} ts - Current animation timestamp from requestAnimationFrame.
@@ -195,20 +213,8 @@ function initBandsMarquee(marqueeRootEl: HTMLElement | null, bandsList: string[]
 
     perTrack.forEach((t, i) => {
       // Measure segment width on the first frame where layout is ready.
-      if (!t.unitWidth) {
-        const seg = t.el.querySelector('.music-news-marquee-segment');
-        if (seg) {
-          const w = seg.getBoundingClientRect().width;
-          if (w > 0) {
-            t.unitWidth = w;
-            // Randomize starting offset so rows begin at different points in the list.
-            t.position = Math.random() * t.unitWidth;
-            // Fill the lookahead buffer now that unitWidth is known.
-            ensureBuffer(t, vpWidth);
-          }
-        }
-        if (!t.unitWidth) return;
-      }
+      if (!t.unitWidth) measureTrack(t, vpWidth);
+      if (!t.unitWidth) return;
 
       t.position += (MARQUEE_BASE_SPEEDS_PX_S[i] + userBoost) * dt;
 
@@ -273,15 +279,7 @@ function initBandsMarquee(marqueeRootEl: HTMLElement | null, bandsList: string[]
    */
   function remeasure(): void {
     const vpWidth = getVpWidth();
-    perTrack.forEach((t) => {
-      const seg = t.el.querySelector('.music-news-marquee-segment');
-      if (!seg) return;
-      const w = seg.getBoundingClientRect().width;
-      if (w > 0) {
-        t.unitWidth = w;
-        ensureBuffer(t, vpWidth);
-      }
-    });
+    perTrack.forEach((t) => measureTrack(t, vpWidth));
   }
 
   let resizeDebounce: ReturnType<typeof setTimeout> | undefined;

@@ -243,7 +243,7 @@ describe('music news page', () => {
   });
 
   test('scrolling backward past the start adds a copy in front', async (t) => {
-    const { page } = await loadMusicNews(t);
+    const { page } = await loadMusicNews(t, { random: () => 0 });
     startMarquee(page);
     const [before] = offsets(page);
     wheel(page, { deltaX: -90000 });
@@ -277,8 +277,31 @@ describe('music news page', () => {
     assertClose(offsets(page)[0], 250 + 1.4);
   });
 
-  test('refills the rows when names get narrower', async (t) => {
+  test('starts each row at its own random offset when the layout is ready at once', async (t) => {
+    const draws = [0.2, 0.5, 0.8];
+    const { page } = await loadMusicNews(t, { random: () => draws.shift() ?? 0 });
+    startMarquee(page);
+    const [first, second, third] = offsets(page);
+    assertClose(first, 100);
+    assertClose(second, 250);
+    assertClose(third, 400);
+  });
+
+  test('resizing keeps each row where it is', async (t) => {
     const { page, layout } = await loadMusicNews(t);
+    startMarquee(page);
+    const before = offsets(page);
+    layout.segmentWidth = SEGMENT_WIDTH + 100;
+    layout.notifyResize();
+    page.fire(page.window, 'resize');
+    page.tick(150);
+    page.runFrames(1, 0);
+    // The rows only scroll on: one frame counts the 150ms wait as at most 100ms.
+    [1.4, 2.3, 3.2].forEach((step, row) => assertClose(offsets(page)[row], before[row] + step));
+  });
+
+  test('refills the rows when names get narrower', async (t) => {
+    const { page, layout } = await loadMusicNews(t, { random: () => 0 });
     startMarquee(page);
     layout.segmentWidth = 256;
     layout.notifyResize();
@@ -286,7 +309,7 @@ describe('music news page', () => {
   });
 
   test('waits for window resizing to settle before measuring again', async (t) => {
-    const { page, layout } = await loadMusicNews(t);
+    const { page, layout } = await loadMusicNews(t, { random: () => 0 });
     startMarquee(page);
     layout.segmentWidth = 256;
     page.fire(page.window, 'resize');
