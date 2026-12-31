@@ -1,6 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import vm from 'node:vm';
 import type { FractalCore, RenderJob } from '../src/ts/posts/fractal-viewer/core.ts';
 import type { FractalDefinition } from '../src/ts/posts/fractal-viewer/fractals.ts';
 
@@ -134,6 +135,21 @@ describe('Newton fractal', () => {
   test('gives each cube root of one its own color', () => {
     const colors = roots.map(([x, y]) => colorAt('newton', x * 0.95, y * 0.95).join());
     assert.equal(new Set(colors).size, 3);
+  });
+
+  test('gives a root the same color as the points around it', () => {
+    roots.forEach(([x, y]) => {
+      const nearby = colorAt('newton', x + 1e-6, y);
+      [0, 1e-12, 1e-9, 1e-8, 1e-7].forEach((distance) => {
+        assertSameColor(colorAt('newton', x + distance, y), nearby);
+      });
+    });
+  });
+
+  test('colors a root the same way inside a worker, which gets only the core\'s source', () => {
+    const workerCore: FractalCore = vm.runInNewContext(`(${createFractalCore.toString()})()`);
+    const { pixels } = workerCore.renderStrip(makeJob({ fractal: 'newton', cx: 1, cy: 0 }));
+    assertSameColor(Array.from(pixels.slice(0, 3)), colorAt('newton', 1 + 1e-6, 0));
   });
 
   test('darkens points that take longer to converge', () => {
