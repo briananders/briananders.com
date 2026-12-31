@@ -175,6 +175,19 @@ describe('minesweeper', () => {
     assert.equal(display(game, '.time'), '001');
   });
 
+  test('the timer keeps up with real time', async (t) => {
+    const game = await loadGame(t);
+    /** Plays on in small steps, because one long tick shows every poll the same final time. */
+    const playFor = (seconds: number): void => {
+      for (let step = 0; step < seconds * 10; step += 1) game.tick(100);
+    };
+    tile(game, [2, 2]).click();
+    playFor(10);
+    assert.equal(display(game, '.time'), '010');
+    playFor(113);
+    assert.equal(display(game, '.time'), '123');
+  });
+
   test('the face looks surprised while a square is pressed, until the game ends', async (t) => {
     const game = await loadGame(t);
     const face = game.query('.face-button');

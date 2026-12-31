@@ -498,10 +498,11 @@ function watchTableFirstClick(): void {
  */
 function runLoop(): void {
   if (state.isPlaying && time.date !== undefined) {
-    if (Date.now() - time.date > 1000) {
-      time.value++;
+    // Measured from the start of play, so late polls never add up to a slow clock.
+    const elapsedSeconds = Math.floor((Date.now() - time.date) / 1000);
+    if (elapsedSeconds !== time.value) {
+      time.value = elapsedSeconds;
       updateTimeElements();
-      time.date = Date.now();
     }
     setTimeout(runLoop, 200);
   }
