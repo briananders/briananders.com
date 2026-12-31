@@ -458,7 +458,8 @@ function updateFlagCount(): void {
   );
 
   mines.flagCount = game.reduce(arrayReducer, 0);
-  mines.minesMinusFlags = mineCount - mines.flagCount;
+  // The digit sprite has no minus sign, so extra flags hold the display at zero.
+  mines.minesMinusFlags = Math.max(0, mineCount - mines.flagCount);
 
   updateFlagElements();
 }
@@ -550,7 +551,7 @@ function reset(): void {
   time.value = 0;
   time.date = undefined;
   mines.flagCount = 0;
-  mines.minesMinusFlags = 0;
+  mines.minesMinusFlags = getDifficulty().mineCount;
   state.hasWon = false;
   state.gameOver = false;
   state.isPlaying = false;
