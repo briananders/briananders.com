@@ -116,6 +116,17 @@ describe('browser and device diagnostics', () => {
     assert.equal(page.query('#protocol').innerText, 'ftp:');
   });
 
+  test('clearing an invalid URL removes the error and shows the current URL', async (t) => {
+    const page = await loadPage(t, diagnostics);
+    type(page, 'https://example.com/');
+    type(page, 'nonsense');
+    assert.ok(page.query('#error').classList.contains('visible'));
+
+    type(page, '');
+    assert.equal(page.query('#error').classList.contains('visible'), false);
+    assert.equal(page.query('#host').innerText, 'localhost');
+  });
+
   test('tracks the visual viewport as it resizes', async (t) => {
     const page = await loadPage(t, {
       ...diagnostics,
