@@ -256,6 +256,23 @@ describe('wordle solver with letter frequencies', () => {
     assert.equal(solver.query('#results-count').textContent, '5');
   });
 
+  test('scores equally common letters the same, without treating them as repeats', async (t) => {
+    // A to E are each in two words and score 2. F to J are each in one and score 1.
+    const solver = await loadSolver(t, ['abcde', 'edcba', 'fghij']);
+    solver.query('#submit').click();
+    assert.deepEqual([...suggestions(solver)].sort(), ['Abcde (110)', 'Edcba (110)', 'Fghij (105)']);
+    assert.equal(suggestions(solver).at(-1), 'Fghij (105)');
+  });
+
+  test('scores untried words from a lowercase dictionary', async (t) => {
+    const solver = await loadSolver(t);
+    solver.query('#submit').click();
+    // Nothing has been tried yet, so both lists hold the same words with the same scores.
+    assert.deepEqual(suggestions(solver, '#untried-letters'), [
+      'Abcde (115)', 'Abcda (13)', 'Abcab (10)', 'Ababa (6)', 'Aaaaa (1)'
+    ]);
+  });
+
   test('narrows candidates and their letter counts with the board', async (t) => {
     const solver = await loadSolver(t, ['crane', 'crate', 'trace', 'moldy']);
     enterGuess(solver, 0, 'crane', 'ggg-g');

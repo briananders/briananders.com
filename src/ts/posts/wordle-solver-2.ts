@@ -325,7 +325,7 @@ ready.document(() => {
         indexValue++;
       }
       returnObject[letter] = indexValue;
-      lastValue = indexValue;
+      lastValue = currentValue;
     }
 
     return returnObject;
@@ -348,11 +348,12 @@ ready.document(() => {
     letterValues: Record<string, number>;
   }): WordScoreTuple[] {
     return filteredDictionary.map((word) => {
-      const wordLetterValues = word.toUpperCase().split('')
-        .map((letter) => letterValues[letter]);
-      const filteredValues = wordLetterValues.map(
-        (value, index) => ((wordLetterValues.indexOf(value) !== index ? -1 : value))
-      );
+      const letters = word.toUpperCase().split('');
+      const filteredValues = letters.map((letter, index) => {
+        // Compare letters, not values: different letters can be equally common.
+        if (letters.indexOf(letter) !== index) return -1;
+        return letterValues[letter];
+      });
       if (filteredValues.indexOf(-1) === -1) filteredValues.push(100);
       const score = filteredValues.reduce((partialSum, letterValue) => partialSum + letterValue, 0);
       return [word, score];
@@ -378,7 +379,7 @@ ready.document(() => {
       return true;
     });
 
-    const unusedLetterDictionary = dictionary.filter((word) => {
+    const unusedLetterDictionary = dictionary.map((word) => word.toUpperCase()).filter((word) => {
       const letters = word.split('');
       for (let i = 0; i < letters.length; i++) {
         if (!unusedLetters.includes(letters[i].toUpperCase())) {
