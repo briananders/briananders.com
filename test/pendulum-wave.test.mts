@@ -279,6 +279,24 @@ describe('pendulum wave', () => {
     assert.notDeepEqual(latestBobs(page).map(({ args }) => args), before);
   });
 
+  test('starting while paused shows one still image, and Play then runs the wave', async (t) => {
+    const { page } = await loadPendulums(t);
+    const button = page.query('#pause-button');
+    button.click();
+    page.query('#start-button').click();
+    page.runFrames(1, FRAME_MS);
+    assert.equal(button.textContent, 'Play');
+    assert.equal(page.pendingFrames(), 0);
+    const still = latestBobs(page).map(({ args }) => args);
+
+    button.click();
+    assert.equal(button.textContent, 'Pause');
+    assert.equal(page.pendingFrames(), 1);
+    page.runFrames(2, FRAME_MS);
+    assert.notDeepEqual(latestBobs(page).map(({ args }) => args), still);
+    assert.equal(page.pendingFrames(), 1, 'only one loop is running');
+  });
+
   test('resetting while paused redraws the starting position', async (t) => {
     const { page } = await loadPendulums(t);
     const initial = latestBobs(page).map(({ args }) => args);
