@@ -146,6 +146,31 @@ describe('minesweeper', () => {
     assert.deepEqual(labelsWith(game, 'flag'), [], 'an open square cannot be flagged');
   });
 
+  test('a new board shows its mine count, at every difficulty and after a restart', async (t) => {
+    const game = await loadGame(t);
+    assert.equal(display(game, '.mine-count-down'), '010');
+    game.setValue('select[name=difficulty]', 'intermediate');
+    assert.equal(display(game, '.mine-count-down'), '040');
+    game.setValue('select[name=difficulty]', 'expert');
+    assert.equal(display(game, '.mine-count-down'), '099');
+
+    flag(game, [0, 0]);
+    assert.equal(display(game, '.mine-count-down'), '098');
+    game.query('.face-button').click();
+    assert.equal(display(game, '.mine-count-down'), '099');
+  });
+
+  test('the mine count stops at zero when there are more flags than mines', async (t) => {
+    const game = await loadGame(t);
+    const squares = tiles(game).slice(0, 12);
+    squares.forEach((square) => game.fire(square, 'contextmenu'));
+    assert.equal(display(game, '.mine-count-down'), '000');
+
+    // Removing flags counts from the real total, not from the zero on display.
+    squares.slice(0, 3).forEach((square) => game.fire(square, 'contextmenu'));
+    assert.equal(display(game, '.mine-count-down'), '001');
+  });
+
   test('clicking a number opens its neighbors once enough flags surround it', async (t) => {
     const game = await loadGame(t);
     tile(game, [0, 2]).click();
