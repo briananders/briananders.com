@@ -95,7 +95,7 @@ ready.document(() => {
         <h3>${i} Letter Words</h3>
         <p>
           ${splitResults[i].join(', ')}
-        <p>
+        </p>
       `);
     }
 

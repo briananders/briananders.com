@@ -65,6 +65,13 @@ describe('wordscapes solver', () => {
     ]);
   });
 
+  test('gives each group one paragraph, with no empty ones', async (t) => {
+    const solver = await loadSolver(t);
+    solve(solver, 'aemt');
+    const paragraphs = [...solver.document.querySelectorAll('#results p')].map((p) => p.textContent.trim());
+    assert.deepEqual(paragraphs, ['meat, team', 'ate, eat, tea']);
+  });
+
   test('uses each letter only as often as it was entered', async (t) => {
     const solver = await loadSolver(t);
     solve(solver, 'te');
