@@ -158,6 +158,10 @@ class Board {
 
     oldCell.value = undefined;
     newCell.value = type;
+
+    // Hunger belongs to the creature, not the square it stood on.
+    newCell.hungryCount = oldCell.hungryCount;
+    oldCell.hungryCount = 0;
   }
 
   /**
@@ -285,6 +289,8 @@ class Board {
         const randomEmptyIndex = Math.floor(Math.random() * surroundEmpty.length);
         const randomAntIndex = Math.floor(Math.random() * surroundAntEaters.length);
         surroundEmpty[randomEmptyIndex].value = ANT_EATER;
+        // The square may still hold the hunger of an ant eater that died there.
+        surroundEmpty[randomEmptyIndex].hungryCount = 0;
 
         // mark as procreated.
         antEater.procreated = true;
