@@ -171,6 +171,21 @@ ready.document(() => {
   }
 
   /**
+   * Checks whether the same guess has another copy of a letter marked close or correct.
+   *
+   * @param {HTMLInputElement} letterInput - The letter input to look for copies of.
+   * @returns {boolean} True if a close or correct copy exists in the same line.
+   */
+  function hasMarkedCopy(letterInput: HTMLInputElement): boolean {
+    const line = letterInput.closest('.line');
+    return textInputs.some((input) => (
+      input.closest('.line') === line
+      && input.value === letterInput.value
+      && input.dataset.state !== STATES.WRONG
+    ));
+  }
+
+  /**
    * Aggregates tile states (correct, close, wrong, position exclusions) from the board inputs.
    *
    * @returns {{ closeLetters: string[], wrongLetters: string[],
@@ -190,7 +205,10 @@ ready.document(() => {
       const { value } = inputElement;
       if (value === EMPTY) return;
 
-      if (state === STATES.WRONG && !closeLetters.includes(value)) {
+      if (state === STATES.WRONG && hasMarkedCopy(inputElement)) {
+        // The word has this letter, just not here and not as many times as it was guessed.
+        cannotBeLetters[letterIndex].push(value);
+      } else if (state === STATES.WRONG) {
         wrongLetters.push(value);
       } else if (state === STATES.CLOSE) {
         closeLetters.push(value);

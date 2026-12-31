@@ -259,6 +259,18 @@ describe('wordle solver', () => {
     assert.deepEqual(suggestions(solver), ['trace'], 'C is in the word but not first');
   });
 
+  test('a gray copy of a marked letter only rules out its own place', async (t) => {
+    const solver = await loadSolver(t, ['crane', 'grape', 'crank', 'erase', 'other', 'rebel']);
+    enterGuess(solver, 0, 'eerie', '--y-g');
+    solver.query('#submit').click();
+    assert.deepEqual(suggestions(solver).sort(), ['crane', 'grape'], 'E is last, but not first or second');
+
+    solver.query('#clear').click();
+    enterGuess(solver, 0, 'eerie', 'y-y--');
+    solver.query('#submit').click();
+    assert.deepEqual(suggestions(solver), ['other'], 'E is third or fourth');
+  });
+
   test('shows no words when nothing fits', async (t) => {
     const solver = await loadSolver(t);
     enterGuess(solver, 0, 'z', 'g');
