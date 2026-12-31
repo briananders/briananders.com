@@ -144,6 +144,26 @@ describe('IMDb ratings', () => {
     assert.deepEqual(titles(page), ['Jaws']);
   });
 
+  test('a slow answer for an earlier rating never replaces the latest one', async (t) => {
+    const { page, requests } = await loadRatings(t);
+    page.setValue('#rating-dropdown', '7');
+    requests[0].respond(200, MOVIES);
+    assert.deepEqual(titles(page), [], 'the earlier list is ignored');
+    assert.equal(page.query('#movies-loading').style.display, 'block', 'the latest list is still loading');
+
+    requests[1].respond(200, [movie('Jaws', { year: 1975 })]);
+    assert.deepEqual(titles(page), ['Jaws']);
+  });
+
+  test('a slow answer never replaces a list shown from memory', async (t) => {
+    const { page, requests } = await loadRatings(t);
+    requests[0].respond(200, MOVIES);
+    page.setValue('#rating-dropdown', '7');
+    page.setValue('#rating-dropdown', '10');
+    requests[1].respond(200, [movie('Jaws', { year: 1975 })]);
+    assert.deepEqual(titles(page), ['Alien', 'Heat', 'Coco', 'Bluey']);
+  });
+
   const failures: Array<[string, (request: RecordedRequest) => void]> = [
     ['an HTTP error', (request) => request.respond(404, 'Not found')],
     ['malformed JSON', (request) => request.respond(200, '<html>')],
@@ -159,6 +179,18 @@ describe('IMDb ratings', () => {
       page.setValue('#content-type-dropdown', 'movies');
       requests.at(-1)?.respond(200, MOVIES);
       assert.deepEqual(titles(page), ['Alien', 'Heat', 'Coco']);
+    });
+
+    test(`${name} for an earlier rating leaves the latest list alone`, async (t) => {
+      const { page, requests } = await loadRatings(t);
+      page.setValue('#rating-dropdown', '7');
+      requests[1].respond(200, [movie('Jaws', { year: 1975 })]);
+      answer(requests[0]);
+      assert.deepEqual(titles(page), ['Jaws']);
+      assert.equal(page.document.querySelector('#movies-grid .error'), null);
+
+      page.setValue('#sort-dropdown', 'title-asc');
+      assert.equal(requests.length, 2, 'the latest list is still in memory');
     });
   });
 });
