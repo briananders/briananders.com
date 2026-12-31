@@ -9,6 +9,8 @@ export interface RecordedRequest {
   respond: (status: number, body: unknown) => void;
   /** Fails the request as a dropped connection does. */
   fail: () => void;
+  /** Cancels the request, as the browser does when the visitor stops loading. */
+  abort: () => void;
 }
 
 /**
@@ -24,6 +26,7 @@ export function installXhr(window: DOMWindow): RecordedRequest[] {
     responseText = '';
     onload: (() => void) | null = null;
     onerror: (() => void) | null = null;
+    onabort: (() => void) | null = null;
     #method = '';
     #url = '';
 
@@ -49,6 +52,9 @@ export function installXhr(window: DOMWindow): RecordedRequest[] {
         fail: () => {
           assert.ok(this.onerror, 'the page handles a network error');
           this.onerror();
+        },
+        abort: () => {
+          this.onabort?.();
         },
       });
     }

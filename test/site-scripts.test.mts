@@ -268,6 +268,24 @@ describe('Last.fm item reports', () => {
     assert.equal(page.query('#first').textContent, 'Loading');
   });
 
+  const failures: Array<[string, (request: RecordedRequest) => void]> = [
+    ['an HTTP error', (request) => request.respond(500, 'Server error')],
+    ['a network error', (request) => request.fail()],
+    ['a canceled request', (request) => request.abort()]
+  ];
+  failures.forEach(([name, failRequest]) => {
+    test(`choosing a period again after ${name} sends one new request for every list`, async (t) => {
+      const { page, requests } = await loadReports(t, ['#first', '#second']);
+      failRequest(requests[0]);
+      page.setValue('select', '7day');
+      assert.equal(requests.length, 2);
+      assert.equal(requests[1].url, requests[0].url);
+      requests[1].respond(200, { plays: [3] });
+      assert.equal(page.query('#first').textContent, '3/3');
+      assert.equal(page.query('#second').textContent, '3/3');
+    });
+  });
+
   test('requests nothing when the page has no list', async (t) => {
     const { requests } = await loadReports(t, ['#missing']);
     assert.equal(requests.length, 0);
