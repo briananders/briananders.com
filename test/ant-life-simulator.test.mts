@@ -1,387 +1,605 @@
 import { test, describe } from 'node:test';
-import type { TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadPage } from './helpers/browser-page.mts';
-import type { BrowserPage } from './helpers/browser-page.mts';
+import { createRequire } from 'node:module';
+import type { TestContext } from 'node:test';
+import { loadPage, loadStylesheet } from './helpers/browser-page.mts';
+import type { BrowserPage, CanvasCall, LoadPageOptions } from './helpers/browser-page.mts';
 
-type Position = [x: number, y: number];
+const require = createRequire(import.meta.url);
 
-interface Scores {
-  antsCount: number;
-  antEatersCount: number;
-  antsEaten: number;
-  antEatersEaten: number;
-  antEatersKilled: number;
+interface Ant { x: number; y: number; heading: number }
+
+interface Simulation {
+  size: number;
+  rule: string;
+  steps: number;
+  ants: Ant[];
+  colorAt: (x: number, y: number) => number;
+  addAnt: (x: number, y: number) => void;
+  step: () => void;
 }
 
-/** The public side of the simulation board. */
-interface SimulationBoard {
-  width: number;
-  height: number;
-  getScores: () => Scores;
-  move: () => void;
-  render: () => void;
-  destroy: () => void;
+const { Simulation, keepTurns, parseRule } = require('../src/ts/posts/ant-life-simulator/_simulation.ts') as {
+  Simulation: new (size: number, rule: string) => Simulation;
+  keepTurns: (text: string) => string;
+  parseRule: (text: string) => string | null;
+};
+
+const [UP, RIGHT, DOWN, LEFT] = [0, 1, 2, 3];
+
+/** Builds a board with one ant. */
+function boardWithAnt(rule: string, size: number, x: number, y: number): Simulation {
+  const simulation = new Simulation(size, rule);
+  simulation.addAnt(x, y);
+  return simulation;
 }
 
-interface World extends BrowserPage {
-  board: SimulationBoard;
-  /** Random values to hand out first, then the value to repeat. */
-  random: { queue: number[]; fallback: number };
-  /** What the page shows at a position. */
-  at: (position: Position) => string | undefined;
+/** Takes several steps. */
+function advance(simulation: Simulation, count: number): void {
+  for (let step = 0; step < count; step += 1) simulation.step();
 }
 
-const SIZE = 20;
-const PHASE_MS = 20;
-// Random values that pick each direction. "Up" raises y, as in the source.
-const LEFT = 0;
-const RIGHT = 0.25;
-const UP = 0.5;
-const DOWN = 0.75;
-/** Too high for either species to breed. */
-const NO_BREEDING = 0.9;
-
-const folder = 'posts/ant-life-simulator';
-
-/** Lists positions down a column, from one y to another. */
-function column(x: number, fromY: number, toY: number): Position[] {
-  return Array.from({ length: toY - fromY + 1 }, (_, index) => [x, fromY + index]);
+/** Lists the colors around the first ant, row by row. */
+function surroundings({ ants: [ant], colorAt }: Simulation, radius: number): number[] {
+  const colors: number[] = [];
+  for (let y = -radius; y <= radius; y += 1) {
+    for (let x = -radius; x <= radius; x += 1) colors.push(colorAt(ant.x + x, ant.y + y));
+  }
+  return colors;
 }
 
-// 50 ants packed against the right edge and 20 anteaters against the left one.
-// Ants told to go right and anteaters told to go left all stay where they are.
-const PACKED_ANTS = [...column(17, 0, 9), ...column(18, 0, 19), ...column(19, 0, 19)];
-const PACKED_ANT_EATERS = column(0, 0, 19);
-
-/** Builds a board with every creature in a chosen place. */
-async function createWorld(t: TestContext, ants: Position[], antEaters: Position[]): Promise<World> {
-  // Too few distinct places would leave the board searching for a free one forever.
-  assert.equal(new Set(ants.map(String)).size, 50);
-  assert.equal(new Set([...ants, ...antEaters].map(String)).size, 70);
-  const random = {
-    queue: [...ants, ...antEaters].flat().map((coordinate) => (coordinate + 0.5) / SIZE),
-    fallback: NO_BREEDING,
-  };
-  const page = await loadPage(t, {
-    script: `${folder}/_board.ts`,
-    body: '<div id="board"></div>',
-    random: () => random.queue.shift() ?? random.fallback,
+describe("Langton's ant simulation", () => {
+  test('starts blank, with each new ant facing up', () => {
+    const simulation = boardWithAnt('RL', 5, 2, 3);
+    assert.equal(simulation.steps, 0);
+    assert.deepEqual(simulation.ants, [{ x: 2, y: 3, heading: UP }]);
+    assert.deepEqual(surroundings(simulation, 2), new Array(25).fill(0));
   });
-  const Board = page.exports as new (element: HTMLElement, size: number) => SimulationBoard;
-  const board = new Board(page.query('#board'), SIZE);
-  board.render();
+
+  test('turns right on dark squares and left on white ones, flipping each square it leaves', () => {
+    const simulation = boardWithAnt('RL', 9, 4, 4);
+    // Four right turns close a square, then the first white square turns the ant left.
+    const path = [
+      { x: 5, y: 4, heading: RIGHT },
+      { x: 5, y: 5, heading: DOWN },
+      { x: 4, y: 5, heading: LEFT },
+      { x: 4, y: 4, heading: UP },
+      { x: 3, y: 4, heading: LEFT }
+    ];
+    path.forEach((expected, index) => {
+      simulation.step();
+      assert.deepEqual(simulation.ants[0], expected, `step ${index + 1}`);
+    });
+    assert.equal(simulation.steps, 5);
+    assert.equal(simulation.colorAt(4, 4), 0, 'the revisited square is dark again');
+    [[5, 4], [5, 5], [4, 5]].forEach(([x, y]) => assert.equal(simulation.colorAt(x, y), 1));
+  });
+
+  const edges = [
+    { name: 'right', rule: 'RL', from: [4, 2], to: { x: 0, y: 2, heading: RIGHT } },
+    { name: 'left', rule: 'LR', from: [0, 2], to: { x: 4, y: 2, heading: LEFT } }
+  ];
+  edges.forEach(({ name, rule, from: [x, y], to }) => {
+    test(`wraps around the ${name} edge`, () => {
+      const simulation = boardWithAnt(rule, 5, x, y);
+      simulation.step();
+      assert.deepEqual(simulation.ants[0], to);
+    });
+  });
+
+  test('wraps around the bottom edge, then back over the top one', () => {
+    const simulation = boardWithAnt('RL', 5, 1, 4);
+    advance(simulation, 2);
+    assert.deepEqual(simulation.ants[0], { x: 2, y: 0, heading: DOWN });
+    advance(simulation, 2);
+    assert.deepEqual(simulation.ants[0], { x: 1, y: 4, heading: UP });
+    assert.equal(simulation.colorAt(6, -1), 1, 'colors wrap too');
+  });
+
+  test('cycles through one color per turn in the rule', () => {
+    // Turning right every time retraces the same four squares.
+    const simulation = boardWithAnt('RRR', 9, 4, 4);
+    [1, 2, 0].forEach((color, lap) => {
+      advance(simulation, 4);
+      assert.equal(simulation.colorAt(4, 4), color, `lap ${lap + 1}`);
+      assert.deepEqual(simulation.ants[0], { x: 4, y: 4, heading: UP });
+    });
+  });
+
+  test('moves every ant once per step, each seeing the changes before it', () => {
+    const simulation = boardWithAnt('RL', 9, 4, 4);
+    simulation.addAnt(4, 4);
+    simulation.step();
+    assert.equal(simulation.steps, 1);
+    assert.deepEqual(simulation.ants, [
+      { x: 5, y: 4, heading: RIGHT },
+      { x: 3, y: 4, heading: LEFT }
+    ]);
+    assert.equal(simulation.colorAt(4, 4), 0, 'flipped twice');
+  });
+
+  test('settles into the highway: the same moves, two squares further along a diagonal, every 104 steps', () => {
+    const PERIOD = 104;
+    const simulation = boardWithAnt('RL', 256, 128, 128);
+
+    /** Runs one period and reports how far the ant got. */
+    const travel = (): number[] => {
+      const { x, y } = simulation.ants[0];
+      advance(simulation, PERIOD);
+      return [Math.abs(simulation.ants[0].x - x), Math.abs(simulation.ants[0].y - y)];
+    };
+
+    advance(simulation, 5000);
+    const chaotic = Array.from({ length: 10 }, travel);
+    assert.ok(chaotic.some((distance) => String(distance) !== '2,2'), 'still chaotic after 5,000 steps');
+
+    advance(simulation, 11000 - simulation.steps);
+    const { heading } = simulation.ants[0];
+    const view = surroundings(simulation, 3);
+    for (let period = 0; period < 10; period += 1) {
+      assert.deepEqual(travel(), [2, 2]);
+      assert.equal(simulation.ants[0].heading, heading);
+      assert.deepEqual(surroundings(simulation, 3), view);
+    }
+  });
+});
+
+describe('parseRule', () => {
+  test('accepts 2 to 12 turns in either case, ignoring spaces around them', () => {
+    assert.equal(parseRule('RL'), 'RL');
+    assert.equal(parseRule('  llrr '), 'LLRR');
+    assert.equal(parseRule('LLRRRLRLRLLR'), 'LLRRRLRLRLLR');
+  });
+
+  test('rejects anything else', () => {
+    ['', 'R', 'RLX', 'R L', 'RLRLRLRLRLRLR', '12'].forEach((text) => assert.equal(parseRule(text), null, text));
+  });
+});
+
+describe('keepTurns', () => {
+  test('drops everything except L and R, leaving their case alone', () => {
+    assert.equal(keepTurns('RL'), 'RL');
+    assert.equal(keepTurns('r-l, R2x L\n'), 'rlRL');
+    assert.equal(keepTurns('123'), '');
+    assert.equal(keepTurns(''), '');
+  });
+});
+
+const BOARD_SQUARES = 160;
+const CENTER = 80;
+/** Screen pixels per square in these tests. */
+const SQUARE = 4;
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+
+interface AntPage extends BrowserPage {
+  /** Text shown for the step and ant counts. */
+  counts: () => [steps: string | null, ants: string | null];
+  /** Drawing calls since the last look. */
+  drawn: (method: string) => CanvasCall[];
+  /** Clicks the board at a square. */
+  clickSquare: (x: number, y: number) => void;
+  /** Resizes the board on screen. */
+  resize: (width: number) => void;
+}
+
+/** Reads the color a swatch in the rule key shows. */
+function swatchColor(swatch: HTMLElement): string {
+  return swatch.style.getPropertyValue('--swatch');
+}
+
+/** An arrowhead's tip, in squares. */
+type Tip = [x: number, y: number];
+
+/** What a series of drawing calls leaves on the board. */
+interface Picture {
+  /** Fill color of each square, by "x,y". Squares never filled are missing. */
+  squares: Map<string, unknown>;
+  /** Squares still covered by an arrowhead. */
+  covered: Set<string>;
+  /** Every arrowhead tip drawn, oldest first. */
+  tips: Tip[];
+}
+
+/** Replays drawing calls the way a real canvas layers them. */
+function replay(calls: CanvasCall[]): Picture {
+  const picture: Picture = { squares: new Map(), covered: new Set(), tips: [] };
+  let corners: Tip[] = [];
+  calls.forEach(({ method, args, fillStyle }) => {
+    const [x, y, width] = (args as number[]).map((value) => value / SQUARE);
+    if (method === 'fillRect' && width === BOARD_SQUARES) {
+      picture.squares.clear();
+      picture.covered.clear();
+    } else if (method === 'fillRect') {
+      picture.squares.set(`${x},${y}`, fillStyle);
+      picture.covered.delete(`${x},${y}`);
+    } else if (method === 'moveTo') {
+      picture.tips.push([x, y]);
+      corners = [[x, y]];
+    } else if (method === 'lineTo') {
+      corners.push([x, y]);
+    } else if (method === 'fill') {
+      corners.forEach(([cornerX, cornerY]) => {
+        const [column, row] = [Math.floor(cornerX), Math.floor(cornerY)];
+        const isOnBoard = [column, row].every((value) => value >= 0 && value < BOARD_SQUARES);
+        if (isOnBoard) picture.covered.add(`${column},${row}`);
+      });
+    }
+  });
+  return picture;
+}
+
+/** Checks that an arrowhead's tip points out of an ant's square in the direction it faces. */
+function assertTip([tipX, tipY]: Tip, { x, y, heading }: Ant): void {
+  const [aheadX, aheadY] = [[0, -1], [1, 0], [0, 1], [-1, 0]][heading];
+  const [offsetX, offsetY] = [tipX - (x + 0.5), tipY - (y + 0.5)];
+  const [forward, sideways] = [offsetX * aheadX + offsetY * aheadY, offsetX * aheadY + offsetY * aheadX];
+  assert.ok(forward > 0.5 && forward < 2, `tip is ${forward} squares ahead`);
+  assert.ok(Math.abs(sideways) < 1e-6, `tip is ${sideways} squares to the side`);
+}
+
+/** Loads the page with a board that measures 640px across. */
+async function loadAntPage(t: TestContext, options: Partial<LoadPageOptions> = {}): Promise<AntPage> {
+  let boardWidth = BOARD_SQUARES * SQUARE;
+  const page = await loadPage(t, {
+    goldenPath: '/posts/ant-life-simulator/',
+    script: 'posts/ant-life-simulator/index.ts',
+    ...options,
+    setup: (window) => {
+      Object.defineProperty(window.HTMLCanvasElement.prototype, 'clientWidth', { get: () => boardWidth });
+      options.setup?.(window);
+    },
+  });
+  // The page starts once its styles have loaded, because they set the board's size.
+  page.document.querySelectorAll('link[href*=".css"]').forEach((link) => loadStylesheet(page, link));
+  const context = page.context('#board');
   return {
     ...page,
-    board,
-    random,
-    at: ([x, y]) => page.query(`[data-x="${x}"][data-y="${y}"]`).dataset.value,
+    counts: () => [page.query('#step-count').textContent, page.query('#ant-count').textContent],
+    drawn: (method) => {
+      const calls = context.callsTo(method);
+      context.calls.length = 0;
+      return calls;
+    },
+    clickSquare: (x, y) => {
+      page.fire(page.query('#board'), 'click', { offsetX: (x + 0.5) * SQUARE, offsetY: (y + 0.5) * SQUARE });
+    },
+    resize: (width) => {
+      boardWidth = width;
+      page.fire(page.window, 'resize');
+    },
   };
 }
 
-/** Runs one whole turn with every ant and every anteater heading one way, and no breeding. */
-function runTurn({ board, random, tick }: World, antDirection: number, antEaterDirection: number): void {
-  board.move();
-  random.fallback = antDirection;
-  tick(1);
-  random.fallback = antEaterDirection;
-  tick(PHASE_MS);
-  random.fallback = NO_BREEDING;
-  tick(4 * PHASE_MS);
-}
+describe("Langton's ant page", () => {
+  test('plays on load at the chosen speed', async (t) => {
+    const page = await loadAntPage(t);
+    assert.deepEqual(page.counts(), ['0', '1']);
+    assert.equal(page.query('#play').textContent, 'Pause');
+    assert.ok(page.query('#play').classList.contains('pause'));
 
-describe('ant life board', () => {
-  test('starts with 50 ants and 20 anteaters where they were placed', async (t) => {
-    const { at, board, document, query } = await createWorld(t, PACKED_ANTS, PACKED_ANT_EATERS);
-    assert.equal(query('#board').children.length, SIZE * SIZE);
-    assert.equal(query('#board').style.getPropertyValue('--size'), '20');
-    assert.deepEqual(board.getScores(), {
-      antsCount: 50, antEatersCount: 20, antsEaten: 0, antEatersEaten: 0, antEatersKilled: 0,
+    page.runFrames(1);
+    // 960 steps per second for 50ms.
+    page.runFrames(1, 50);
+    assert.equal(page.counts()[0], '48');
+
+    page.setValue('#speed', '0');
+    assert.equal(page.query('#speed-value').textContent, '1 step/s');
+    page.runFrames(9, 100);
+    assert.equal(page.counts()[0], '48', 'slow speeds wait for a whole step');
+    page.runFrames(2, 100);
+    assert.equal(page.counts()[0], '49');
+
+    page.setValue('#speed', '7');
+    assert.equal(page.query('#speed-value').textContent, '15,360 steps/s');
+    assert.equal(page.query('#speed').getAttribute('aria-valuetext'), '15,360 steps/s');
+  });
+
+  test('does not race to catch up after the tab was in the background', async (t) => {
+    const page = await loadAntPage(t);
+    page.runFrames(1);
+    page.runFrames(1, 60_000);
+    assert.equal(page.counts()[0], '96', 'at most a tenth of a second of steps');
+  });
+
+  test('waits for the visitor to press play when they prefer reduced motion', async (t) => {
+    const page = await loadAntPage(t, { matchingMedia: [REDUCED_MOTION] });
+    assert.equal(page.pendingFrames(), 0);
+    assert.equal(page.query('#play').textContent, 'Play');
+    assert.ok(page.query('#play').classList.contains('play'));
+
+    page.query('#play').click();
+    page.runFrames(1);
+    page.runFrames(1, 50);
+    assert.equal(page.counts()[0], '48');
+  });
+
+  test('waits when animations are disabled in the URL', async (t) => {
+    const page = await loadAntPage(t, { url: 'http://localhost/posts/ant-life-simulator/?disable-animations' });
+    assert.equal(page.pendingFrames(), 0);
+  });
+
+  test('pauses, and resumes without counting the time in between', async (t) => {
+    const page = await loadAntPage(t);
+    page.runFrames(1);
+    page.query('#play').click();
+    assert.equal(page.pendingFrames(), 0);
+    page.tick(5000);
+    page.query('#play').click();
+    page.runFrames(1);
+    assert.equal(page.counts()[0], '0');
+  });
+
+  test('step pauses and moves once, redrawing only what changed', async (t) => {
+    const page = await loadAntPage(t);
+    page.drawn('fillRect');
+    page.query('#step').click();
+    assert.deepEqual(page.counts(), ['1', '1']);
+    assert.equal(page.query('#play').textContent, 'Play');
+    assert.equal(page.pendingFrames(), 0);
+    const squares = page.drawn('fillRect');
+    assert.ok(squares.length < 20, `${squares.length} squares drawn`);
+    const start = squares.filter(({ args }) => args[0] === CENTER * SQUARE && args[1] === CENTER * SQUARE).at(-1);
+    assert.equal(start?.fillStyle, swatchColor(page.query('#rule-key li:nth-child(2) .swatch')));
+  });
+
+  test('the picture matches the simulation after many steps, with ants on the edges', async (t) => {
+    const page = await loadAntPage(t, { matchingMedia: [REDUCED_MOTION] });
+    const { calls } = page.context('#board');
+    const expected = boardWithAnt('LLRR', BOARD_SQUARES, CENTER, CENTER);
+    page.setValue('#preset', 'LLRR');
+    [[0, 0], [159, 80], [81, 80]].forEach(([x, y]) => {
+      page.clickSquare(x, y);
+      expected.addAnt(x, y);
     });
-    assert.equal(document.querySelectorAll('[data-value=ant]').length, 50);
-    assert.equal(document.querySelectorAll('[data-value=anteater]').length, 20);
-    assert.equal(at([17, 0]), 'ant');
-    assert.equal(at([0, 0]), 'anteater');
-    assert.equal(at([5, 5]), '');
-  });
+    for (let step = 0; step < 300; step += 1) page.query('#step').click();
+    // Several steps in one frame, too.
+    page.query('#play').click();
+    page.runFrames(1);
+    page.runFrames(1, 50);
+    advance(expected, 348);
 
-  test('picks another square when one is taken', async (t) => {
-    const { at, board } = await createWorld(
-      t,
-      [PACKED_ANTS[0], ...PACKED_ANTS],
-      [PACKED_ANTS[0], ...PACKED_ANT_EATERS],
-    );
-    assert.equal(board.getScores().antsCount, 50);
-    assert.equal(board.getScores().antEatersCount, 20);
-    assert.equal(at([17, 0]), 'ant');
-  });
+    const colors = [...page.document.querySelectorAll<HTMLElement>('#rule-key .swatch')].map(swatchColor);
+    const { squares, covered, tips } = replay(calls);
+    const wrong: string[] = [];
+    for (let y = 0; y < BOARD_SQUARES; y += 1) {
+      for (let x = 0; x < BOARD_SQUARES; x += 1) {
+        const shown = squares.get(`${x},${y}`) ?? colors[0];
+        if (shown !== colors[expected.colorAt(x, y)]) wrong.push(`${x},${y}`);
+      }
+    }
+    assert.deepEqual(wrong, []);
 
-  const directions: Array<{ name: string; value: number; ant: Position; antEater: Position }> = [
-    { name: 'left', value: LEFT, ant: [4, 5], antEater: [4, 12] },
-    { name: 'right', value: RIGHT, ant: [6, 5], antEater: [6, 12] },
-    { name: 'up', value: UP, ant: [5, 6], antEater: [5, 13] },
-    { name: 'down', value: DOWN, ant: [5, 4], antEater: [5, 11] }
-  ];
-  directions.forEach(({ name, value, ant, antEater }) => {
-    test(`ants, then anteaters, step ${name} by one square`, async (t) => {
-      const world = await createWorld(
-        t,
-        [[5, 5], ...PACKED_ANTS.slice(0, 49)],
-        [[5, 12], ...PACKED_ANT_EATERS.slice(0, 19)],
-      );
-      const { at, board, random, tick } = world;
-      board.move();
-      // The board is scanned by x, so the lone ant is first and the lone anteater last.
-      random.queue = [value];
-      random.fallback = RIGHT;
-      tick(1);
-      assert.equal(at(ant), 'ant');
-      assert.equal(at([5, 5]), '');
-      assert.equal(at([5, 12]), 'anteater', 'anteaters wait for the ants');
-
-      random.queue = [...new Array<number>(19).fill(LEFT), value];
-      tick(PHASE_MS);
-      assert.equal(at(antEater), 'anteater');
-      assert.equal(at([5, 12]), '');
-      assert.equal(board.getScores().antsCount, 50);
-      assert.equal(board.getScores().antEatersCount, 20);
+    const leftovers = [...covered].filter((square) => {
+      const [x, y] = square.split(',').map(Number);
+      return !expected.ants.some((ant) => Math.abs(ant.x - x) <= 1 && Math.abs(ant.y - y) <= 1);
     });
+    assert.deepEqual(leftovers, [], 'no arrowheads left behind');
+    tips.slice(-4).forEach((tip, index) => assertTip(tip, expected.ants[index]));
   });
 
-  test('creatures stay put at the edges and when the way is blocked', async (t) => {
-    const world = await createWorld(t, PACKED_ANTS, PACKED_ANT_EATERS);
-    runTurn(world, RIGHT, LEFT);
-    [...PACKED_ANTS].forEach((position) => assert.equal(world.at(position), 'ant'));
-    [...PACKED_ANT_EATERS].forEach((position) => assert.equal(world.at(position), 'anteater'));
+  test('reset clears the trail and extra ants, and stays paused if it was', async (t) => {
+    const page = await loadAntPage(t);
+    page.clickSquare(3, 7);
+    page.query('#step').click();
+    assert.deepEqual(page.counts(), ['1', '2']);
+    page.drawn('fillRect');
+    page.query('#reset').click();
+    assert.deepEqual(page.counts(), ['0', '1']);
+    assert.equal(page.pendingFrames(), 0);
+    const [background, ...rest] = page.drawn('fillRect');
+    assert.deepEqual(background.args, [0, 0, 640, 640]);
+    assert.deepEqual(rest, []);
   });
 
-  test('an anteater eats every ant beside it, diagonals included', async (t) => {
-    const ants: Position[] = [[1, 5], [1, 7], ...PACKED_ANTS.slice(0, 48)];
-    // Only (0, 6) touches those two ants, once the column around it is empty.
-    const antEaters: Position[] = [[0, 6], ...column(0, 9, 19), ...column(1, 12, 19)];
-    const world = await createWorld(t, ants, antEaters);
-    runTurn(world, RIGHT, LEFT);
-    assert.equal(world.board.getScores().antsEaten, 0, 'ants that moved out of reach are safe');
-
-    runTurn(world, LEFT, LEFT);
-    assert.equal(world.board.getScores().antsEaten, 2);
-    assert.equal(world.board.getScores().antsCount, 48);
-    assert.equal(world.at([1, 5]), '');
-    assert.equal(world.at([1, 7]), '');
+  test('clicking the board drops an ant on that square', async (t) => {
+    const page = await loadAntPage(t, { matchingMedia: [REDUCED_MOTION] });
+    page.drawn('moveTo');
+    page.clickSquare(3, 7);
+    assert.equal(page.counts()[1], '2');
+    assertTip(replay(page.drawn('moveTo')).tips[0], { x: 3, y: 7, heading: UP });
   });
 
-  test('an anteater surrounded by ants is eaten before it can eat', async (t) => {
-    // Everything packs left except 19 anteaters on the far edge.
-    const ants: Position[] = [
-      [0, 1], [1, 0], [1, 1], ...column(0, 3, 19), ...column(1, 3, 19), ...column(2, 3, 15)
-    ];
-    const world = await createWorld(t, ants, [[0, 0], ...column(19, 0, 18)]);
-    runTurn(world, LEFT, RIGHT);
-    assert.deepEqual(world.board.getScores(), {
-      antsCount: 50, antEatersCount: 19, antsEaten: 0, antEatersEaten: 1, antEatersKilled: 0,
+  test('a click on the border lands on the nearest square', async (t) => {
+    const page = await loadAntPage(t, { matchingMedia: [REDUCED_MOTION] });
+    page.drawn('moveTo');
+    page.fire(page.query('#board'), 'click', { offsetX: -1, offsetY: 641 });
+    assertTip(replay(page.drawn('moveTo')).tips[0], { x: 0, y: 159, heading: UP });
+  });
+
+  test('add ant places ants at random until the board has 16', async (t) => {
+    const page = await loadAntPage(t);
+    const button = page.query<HTMLButtonElement>('#add-ant');
+    for (let ants = 2; ants <= 16; ants += 1) {
+      assert.equal(button.disabled, false);
+      button.click();
+      assert.equal(page.counts()[1], String(ants));
+    }
+    assert.equal(button.disabled, true);
+    page.clickSquare(1, 1);
+    assert.equal(page.counts()[1], '16');
+    page.query('#reset').click();
+    assert.equal(button.disabled, false);
+  });
+
+  test('choosing a pattern restarts with its rule and shows the turn for each color', async (t) => {
+    const page = await loadAntPage(t);
+    page.query('#step').click();
+    page.setValue('#preset', 'LLRR');
+    assert.equal(page.query<HTMLInputElement>('#rule').value, 'LLRR');
+    assert.deepEqual(page.counts(), ['0', '1']);
+    const key = [...page.document.querySelectorAll<HTMLElement>('#rule-key li')];
+    assert.deepEqual(key.map((item) => item.textContent), ['L', 'L', 'R', 'R']);
+    const colors = new Set(key.map((item) => swatchColor(item.querySelector<HTMLElement>('.swatch')!)));
+    assert.equal(colors.size, 4);
+  });
+
+  test('all 12 colors are defined and different', async (t) => {
+    const page = await loadAntPage(t);
+    page.setValue('#rule', 'LRLRLRLRLRLR');
+    const swatches = [...page.document.querySelectorAll<HTMLElement>('#rule-key .swatch')];
+    const colors = new Set(swatches.map(swatchColor).filter(Boolean));
+    assert.equal(colors.size, 12);
+  });
+
+  test('reset keeps the chosen rule and drops an unfinished one', async (t) => {
+    const page = await loadAntPage(t, { matchingMedia: [REDUCED_MOTION] });
+    page.setValue('#preset', 'LLRR');
+    page.setValue('#rule', 'RX');
+    page.query('#reset').click();
+    assert.equal(page.query<HTMLInputElement>('#rule').value, 'LLRR');
+    assert.equal(page.query('#rule').getAttribute('aria-invalid'), 'false');
+    assert.equal(page.query('#rule-error').textContent, '');
+    page.drawn('moveTo');
+    page.query('#step').click();
+    assertTip(replay(page.drawn('moveTo')).tips[0], { x: CENTER - 1, y: CENTER, heading: LEFT });
+  });
+
+  test('starts with the rule a browser restored into the rule box', async (t) => {
+    const page = await loadAntPage(t, {
+      setup: ({ document }) => {
+        document.querySelector<HTMLInputElement>('#rule')!.value = 'RLR';
+      },
     });
-    assert.equal(world.at([0, 0]), '');
+    assert.equal(page.query<HTMLSelectElement>('#preset').value, 'RLR');
+    assert.equal(page.document.querySelectorAll('#rule-key li').length, 3);
   });
 
-  test('anteaters starve after 12 turns without food, which ends the simulation', async (t) => {
-    const world = await createWorld(t, PACKED_ANTS, PACKED_ANT_EATERS);
-    let ends = 0;
-    world.query('#board').addEventListener('end', () => {
-      ends += 1;
-    });
-    for (let turn = 0; turn < 12; turn += 1) runTurn(world, RIGHT, LEFT);
-    assert.equal(world.board.getScores().antEatersCount, 20);
-
-    runTurn(world, RIGHT, LEFT);
-    assert.equal(world.board.getScores().antEatersCount, 0);
-    assert.equal(world.board.getScores().antEatersKilled, 20);
-    assert.equal(ends, 0);
-    world.board.move();
-    assert.equal(ends, 1);
+  test('choosing custom keeps the current rule and focus', async (t) => {
+    const page = await loadAntPage(t);
+    page.query('#step').click();
+    page.query('#preset').focus();
+    page.setValue('#preset', '');
+    assert.equal(page.document.activeElement, page.query('#preset'));
+    assert.equal(page.query<HTMLInputElement>('#rule').value, 'RL');
+    assert.equal(page.counts()[0], '1');
   });
 
-  test('anteaters that keep moving starve just as fast', async (t) => {
-    const world = await createWorld(t, PACKED_ANTS, PACKED_ANT_EATERS);
-    // Pace between two columns, well away from the ants.
-    const pacing = [RIGHT, LEFT];
-    for (let turn = 0; turn < 12; turn += 1) runTurn(world, RIGHT, pacing[turn % 2]);
-    assert.equal(world.board.getScores().antEatersCount, 20);
-
-    runTurn(world, RIGHT, RIGHT);
-    assert.equal(world.board.getScores().antEatersCount, 0);
-    assert.equal(world.board.getScores().antEatersKilled, 20);
+  test('a typed rule applies when valid and selects the matching pattern', async (t) => {
+    const page = await loadAntPage(t);
+    const preset = page.query<HTMLSelectElement>('#preset');
+    page.setValue('#rule', 'rrl');
+    assert.equal(page.query<HTMLInputElement>('#rule').value, 'RRL');
+    assert.equal(preset.value, '');
+    page.setValue('#rule', 'rlr');
+    assert.equal(preset.value, 'RLR');
   });
 
-  /** Runs a turn up to, but not including, the breeding phases. */
-  function runToBreeding({ board, random, tick }: World): void {
-    board.move();
-    random.fallback = RIGHT;
-    tick(1);
-    random.fallback = LEFT;
-    tick(PHASE_MS);
-    random.fallback = NO_BREEDING;
-    tick(2 * PHASE_MS);
+  test('a bad rule explains itself and leaves the simulation alone', async (t) => {
+    const page = await loadAntPage(t);
+    const rule = page.query<HTMLInputElement>('#rule');
+    page.query('#step').click();
+    page.setValue('#rule', 'RX');
+    assert.equal(rule.getAttribute('aria-invalid'), 'true');
+    assert.match(page.query('#rule-error').textContent ?? '', /2 to 12/);
+    assert.equal(page.counts()[0], '1');
+    assert.equal(page.document.querySelectorAll('#rule-key li').length, 2);
+
+    page.setValue('#rule', 'RL');
+    assert.equal(rule.getAttribute('aria-invalid'), 'false');
+    assert.equal(page.query('#rule-error').textContent, '');
+  });
+
+  /** Types into the rule box without leaving it, with the cursor at a position. */
+  function typeRule(page: AntPage, text: string, cursor = text.length): HTMLInputElement {
+    const rule = page.query<HTMLInputElement>('#rule');
+    rule.value = text;
+    rule.setSelectionRange(cursor, cursor);
+    page.fire(rule, 'input');
+    return rule;
   }
 
-  test('neighboring anteaters breed into an empty square one time in eight', async (t) => {
-    const world = await createWorld(t, PACKED_ANTS, PACKED_ANT_EATERS);
-    runToBreeding(world);
-    world.random.fallback = 1 / 8;
-    world.tick(PHASE_MS);
-    assert.equal(world.board.getScores().antEatersCount, 20);
+  test('typing anything but L or R removes it, says so and keeps the cursor in place', async (t) => {
+    const page = await loadAntPage(t);
+    const rule = typeRule(page, 'R1xLL', 3);
+    assert.equal(rule.value, 'RLL');
+    assert.equal(rule.selectionStart, 1);
+    assert.match(page.query('#rule-error').textContent ?? '', /only .*L and R/i);
+    assert.equal(rule.getAttribute('aria-invalid'), 'false');
 
-    world.random.fallback = NO_BREEDING;
-    world.tick(PHASE_MS);
-    runToBreeding(world);
-    // Only the first anteater breeds, into its first empty neighbor.
-    world.random.queue = [0.12, 0, 0];
-    world.tick(PHASE_MS);
-    assert.equal(world.board.getScores().antEatersCount, 21);
-    assert.equal(world.at([1, 0]), 'anteater');
+    typeRule(page, 'RLLR');
+    assert.equal(page.query('#rule-error').textContent, '');
   });
 
-  test('an anteater born where another starved starts out fed', async (t) => {
-    // On the first turn (0, 5) and (0, 6) eat one ant each, so they outlive the rest by a turn.
-    const world = await createWorld(t, [[1, 6], [1, 7], ...PACKED_ANTS.slice(0, 48)], PACKED_ANT_EATERS);
-    runTurn(world, LEFT, LEFT);
-    assert.equal(world.board.getScores().antsEaten, 2);
-    for (let turn = 1; turn < 12; turn += 1) runTurn(world, RIGHT, LEFT);
-
-    runToBreeding(world);
-    assert.equal(world.board.getScores().antEatersCount, 2);
-    assert.equal(world.at([0, 4]), '');
-    world.random.queue = [0.12, 0, 0];
-    world.tick(2 * PHASE_MS);
-    assert.equal(world.at([0, 4]), 'anteater');
-
-    runTurn(world, RIGHT, LEFT);
-    assert.equal(world.board.getScores().antEatersCount, 1, 'the parents starve');
-    assert.equal(world.at([0, 4]), 'anteater', 'the newborn lives on');
+  test('typing does not restart the simulation until the rule is finished', async (t) => {
+    const page = await loadAntPage(t);
+    page.query('#step').click();
+    const rule = typeRule(page, 'llrr');
+    assert.equal(page.counts()[0], '1');
+    page.fire(rule, 'change');
+    assert.equal(rule.value, 'LLRR');
+    assert.equal(page.counts()[0], '0');
   });
 
-  test('neighboring ants breed into an empty square half the time', async (t) => {
-    const world = await createWorld(t, PACKED_ANTS, PACKED_ANT_EATERS);
-    runToBreeding(world);
-    world.tick(PHASE_MS);
-    world.random.fallback = 1 / 2;
-    world.tick(PHASE_MS);
-    assert.equal(world.board.getScores().antsCount, 50);
+  test('a rule that is too long is flagged while typing, and never applied', async (t) => {
+    const page = await loadAntPage(t);
+    page.query('#step').click();
+    const rule = typeRule(page, 'RLRLRLRLRLRLR');
+    assert.equal(rule.getAttribute('aria-invalid'), 'true');
+    assert.match(page.query('#rule-error').textContent ?? '', /2 to 12/);
+    page.fire(rule, 'change');
+    assert.equal(rule.getAttribute('aria-invalid'), 'true');
+    assert.equal(page.counts()[0], '1');
 
-    runToBreeding(world);
-    world.tick(PHASE_MS);
-    world.random.queue = [0.49, 0, 0];
-    world.tick(PHASE_MS);
-    assert.equal(world.board.getScores().antsCount, 51);
-    assert.equal(world.at([16, 0]), 'ant');
+    typeRule(page, 'RLRLRLRLRLRL');
+    assert.equal(rule.getAttribute('aria-invalid'), 'false');
   });
 
-  test('destroying the board removes its squares and creatures', async (t) => {
-    const { board, query } = await createWorld(t, PACKED_ANTS, PACKED_ANT_EATERS);
-    board.destroy();
-    assert.equal(query('#board').children.length, 0);
-    assert.equal(board.getScores().antsCount, 0);
-  });
-});
-
-/** Builds a stand-in board with fixed scores. */
-function boardWithScores(scores: Partial<Scores>): Pick<SimulationBoard, 'width' | 'height' | 'getScores'> {
-  return {
-    width: 10,
-    height: 20,
-    getScores: () => ({
-      antsCount: 0, antEatersCount: 0, antsEaten: 0, antEatersEaten: 0, antEatersKilled: 0, ...scores,
-    }),
-  };
-}
-
-interface Display {
-  update: () => void;
-  setBoard: (board: ReturnType<typeof boardWithScores>) => void;
-}
-
-describe('ant life scores', () => {
-  test('the score board rounds large counts to three digits and follows a new board', async (t) => {
-    const page = await loadPage(t, {
-      script: `${folder}/_score-board.ts`,
-      body: '<b id="ants"></b><b id="eaters"></b><b id="eaten"></b><b id="eaters-eaten"></b><b id="killed"></b>',
+  test('a rule that is too short is flagged only once the visitor is done typing', async (t) => {
+    const page = await loadAntPage(t);
+    page.query('#step').click();
+    ['', 'R'].forEach((text) => {
+      const rule = typeRule(page, text);
+      assert.equal(rule.getAttribute('aria-invalid'), 'false');
+      page.fire(rule, 'change');
+      assert.equal(rule.getAttribute('aria-invalid'), 'true');
+      assert.match(page.query('#rule-error').textContent ?? '', /2 to 12/);
     });
-    const ScoreBoard = page.exports as new (options: Record<string, unknown>) => Display;
-    const scoreBoard = new ScoreBoard({
-      board: boardWithScores({
-        antsCount: 12345, antEatersCount: 999, antsEaten: 1, antEatersEaten: 2, antEatersKilled: 3,
-      }),
-      antsCountElement: page.query('#ants'),
-      antEatersCountElement: page.query('#eaters'),
-      antsEatenElement: page.query('#eaten'),
-      antEatersEatenElement: page.query('#eaters-eaten'),
-      antEatersKilledElement: page.query('#killed'),
-    });
-    scoreBoard.update();
-    const shown = ['#ants', '#eaters', '#eaten', '#eaters-eaten', '#killed'].map((id) => page.query(id).innerText);
-    assert.deepEqual(shown, ['12,300', '999', '1', '2', '3']);
-
-    scoreBoard.setBoard(boardWithScores({ antsCount: 7 }));
-    assert.equal(page.query('#ants').innerText, '7');
+    assert.equal(page.counts()[0], '1');
   });
 
-  test('the score bars show each species as a share of the whole board', async (t) => {
-    const page = await loadPage(t, {
-      script: `${folder}/_score-bar.ts`, body: '<i id="ants"></i><i id="eaters"></i>',
-    });
-    const ScoreBar = page.exports as new (options: Record<string, unknown>) => Display;
-    const scoreBar = new ScoreBar({
-      board: boardWithScores({ antsCount: 50, antEatersCount: 20 }),
-      antsBarElement: page.query('#ants'),
-      antEatersBarElement: page.query('#eaters'),
-    });
-    scoreBar.update();
-    assert.equal(page.query('#ants').style.width, '25%');
-    assert.equal(page.query('#eaters').style.width, '10%');
-
-    scoreBar.setBoard(boardWithScores({ antsCount: 200 }));
-    assert.equal(page.query('#ants').style.width, '100%');
-    assert.equal(page.query('#eaters').style.width, '0%');
+  test('the rule box accepts long pastes, so they are flagged instead of silently cut', async (t) => {
+    const page = await loadAntPage(t);
+    assert.equal(page.query('#rule').hasAttribute('maxlength'), false);
   });
-});
 
-describe('ant life page', () => {
-  const page = { goldenPath: '/posts/ant-life-simulator/', script: `${folder}/index.ts` };
+  test('every example rule in the write-up is valid and listed once', async (t) => {
+    const page = await loadAntPage(t);
+    const items = [...page.document.querySelectorAll('#rule-examples strong')];
+    const examples = items.map(({ textContent }) => textContent ?? '');
+    assert.ok(examples.length >= 6);
+    assert.equal(new Set(examples).size, examples.length);
+    examples.forEach((rule) => assert.equal(parseRule(rule), rule));
+  });
 
-  test('start hides the overlay and runs the simulation; the end offers a replay on a fresh board', async (t) => {
-    const { document, fire, query, tick } = await loadPage(t, page);
-    const board = query('#board');
-    const overlay = query('#overlay');
-    /** Lists where the creatures are drawn. */
-    const creatures = (): string[] => [...document.querySelectorAll<HTMLElement>('#board [data-value^=ant]')]
-      .map(({ dataset }) => `${dataset.x},${dataset.y},${dataset.value}`);
-    assert.equal(board.children.length, 100 * 100);
+  test('the rule box is outside any form, where the site would block Enter from applying it', async (t) => {
+    const page = await loadAntPage(t);
+    assert.equal(page.query('#rule').closest('form'), null);
+  });
 
-    query('#button').click();
-    assert.ok(overlay.classList.contains('hidden'));
-    const start = creatures();
-    assert.equal(start.length, 70);
-    tick(PHASE_MS);
-    assert.equal(query('#ants-count').innerText, '50');
-    assert.equal(query('#ant-eaters-count').innerText, '20');
-    assert.equal(query('#ants-bar').style.width, '0.5%');
-    assert.equal(query('#ant-eaters-bar').style.width, '0.2%');
-    tick(100);
-    assert.notDeepEqual(creatures(), start, 'the creatures have moved');
+  test('resizing keeps the trail and sharpens it for the new size', async (t) => {
+    const page = await loadAntPage(t, { matchingMedia: [REDUCED_MOTION] });
+    const board = page.query<HTMLCanvasElement>('#board');
+    assert.equal(board.width, 640);
+    page.query('#step').click();
+    page.drawn('fillRect');
 
-    fire(board, 'end');
-    // Phases already scheduled for the current turn still finish.
-    tick(100);
-    assert.ok(!overlay.classList.contains('hidden'));
-    assert.equal(query('#button').innerText, 'Replay');
-    const stopped = creatures();
-    tick(300);
-    assert.deepEqual(creatures(), stopped);
+    page.resize(330);
+    assert.equal(board.width, 480, 'three whole pixels per square, so squares stay even');
+    assert.equal(page.counts()[0], '1');
+    assert.equal(page.context('#board').callsTo('moveTo').length, 1, 'the ant is drawn again');
+    const trail = page.drawn('fillRect').filter(({ args }) => args[0] === CENTER * 3 && args[1] === CENTER * 3);
+    assert.equal(trail.length, 1);
 
-    query('#button').click();
-    assert.ok(overlay.classList.contains('hidden'));
-    assert.equal(board.children.length, 100 * 100);
-    assert.equal(creatures().length, 70);
-    assert.notDeepEqual(creatures(), stopped);
-    assert.equal(query('#ants-count').innerText, '50');
+    page.resize(330);
+    assert.equal(page.drawn('fillRect').length, 0, 'nothing to redraw at the same size');
+  });
+
+  test('draws at the resolution of high-density screens', async (t) => {
+    const page = await loadAntPage(t, {
+      setup: (window) => {
+        Object.defineProperty(window, 'devicePixelRatio', { value: 2 });
+      },
+    });
+    assert.equal(page.query<HTMLCanvasElement>('#board').width, 1280);
   });
 });
