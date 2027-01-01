@@ -41,12 +41,13 @@ ready.document(() => {
     if (urlParam !== undefined && urlParam !== '') {
       try {
         url = new URL(urlParam);
-        errorElement.classList.remove('visible');
       } catch {
         errorElement.classList.add('visible');
         return;
       }
     }
+    // An empty box counts as valid too: it falls back to the current page.
+    errorElement.classList.remove('visible');
 
     const hash = url.hash.toString();
     const host = url.host.toString();

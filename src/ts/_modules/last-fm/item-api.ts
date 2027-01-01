@@ -99,6 +99,13 @@ module.exports = {
         request.open('GET', url, true);
 
         /**
+         * Forgets a request that ended without data, so choosing this period again sends a new one.
+         */
+        const clearPendingRequest = (): void => {
+          delete pendingRequests[url];
+        };
+
+        /**
          * Processes the successful HTTP response and triggers queued render callbacks.
          */
         request.onload = (): void => {
@@ -113,15 +120,15 @@ module.exports = {
               }
             } catch (err) {
               console.error(`Failed to parse response from ${url}:`, err);
-              delete pendingRequests[url];
+              clearPendingRequest();
             }
+          } else {
+            clearPendingRequest();
           }
         };
 
-        /**
-         * Handles network errors during the request.
-         */
-        request.onerror = (): void => {};
+        request.onerror = clearPendingRequest;
+        request.onabort = clearPendingRequest;
 
         request.send();
       }

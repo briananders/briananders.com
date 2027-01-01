@@ -116,6 +116,43 @@ export interface MusicReference {
   url: string;
 }
 
+export interface OpenSourceActionLink {
+  label: string;
+  url: string;
+  primary?: boolean;
+}
+
+export interface OpenSourceFact {
+  label: string;
+  value: string;
+  url?: string;
+}
+
+export interface OpenSourceFeature {
+  title: string;
+  description: string;
+}
+
+export interface OpenSourceCodeExample {
+  heading: string;
+  caption?: string;
+  language?: string;
+  code: string;
+}
+
+export interface OpenSourceComparisonTable {
+  heading: string;
+  caption: string;
+  columns: string[];
+  rows: string[][];
+}
+
+export interface OpenSourceScreenshot {
+  src: string;
+  alt: string;
+  caption?: string;
+}
+
 export interface PageFrontMatter {
   title?: string;
   altTitle?: string;
@@ -129,6 +166,23 @@ export interface PageFrontMatter {
   redirectTo?: string;
   musicPinOrder?: number;
   musicSummary?: string;
+  projectOrder?: number;
+  projectCategory?: string;
+  projectTagline?: string;
+  projectSummary?: string;
+  projectIcon?: string;
+  projectIconAlt?: string;
+  repoUrl?: string;
+  repoName?: string;
+  packageUrl?: string;
+  packageLabel?: string;
+  primaryActions?: OpenSourceActionLink[];
+  quickFacts?: OpenSourceFact[];
+  features?: OpenSourceFeature[];
+  codeExamples?: OpenSourceCodeExample[];
+  comparisonTable?: OpenSourceComparisonTable;
+  technicalNotes?: string[];
+  screenshot?: OpenSourceScreenshot;
   tour?: string;
   location?: string;
   venue?: MusicVenue;

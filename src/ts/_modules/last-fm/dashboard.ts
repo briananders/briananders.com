@@ -4,7 +4,8 @@
 // Drives the unified music listening dashboard (/music/listening-history/):
 //   - Defaults to the rolling last-90-days window.
 //   - Offers every published period (all time, rolling, year, quarter, month,
-//     week), a 24-month context timeline with the active span shaded, year
+//     week), a 24-month context timeline (stretched back to cover longer
+//     selections such as the last 5 years) with the active span shaded, year
 //     columns, a year × month heatmap, and sortable yearly top-15 bands and albums tables.
 //
 // Every panel re-renders against the same selected period so the numbers
@@ -83,6 +84,9 @@ interface DashboardState {
   yearTotals: YearTotalRow[] | null;
   heatRows: HeatmapRow[] | null;
   timelineSeries: MonthlySeriesRow[] | null;
+  /** "start/end" months of `timelineSeries`, and of the series being fetched. */
+  timelineKey: string | null;
+  timelinePending: string | null;
   yearlyTopBands: YearlyTopBand[] | null;
   yearlyTopAlbums: YearlyTopAlbum[] | null;
 }
@@ -92,6 +96,7 @@ const DEFAULT_PERIOD = 'last-90-days';
 const { YEARLY_TOP_LIMIT }: { YEARLY_TOP_LIMIT: number } = stats;
 const TREND_FETCH_CONCURRENCY = 8;
 const LIMITS = { albums: [9, 25], artists: [10, 25] } as const;
+const TIMELINE_MONTHS = 24;
 
 /**
  * Runs an async worker across `items` with bounded concurrency so large batches
@@ -163,6 +168,26 @@ function monthPosition(date: Date, origin: string, endOfDay: boolean = false): n
 }
 
 /**
+ * Months the context timeline covers: the last 24 by default, reaching back
+ * to the start of the selected period when that period overlaps the default
+ * window but begins earlier (a 5-year rolling window, or a year that straddles
+ * the window's start), so the whole selection is shaded. Periods that end
+ * before the window stay unshaded rather than stretching it across years.
+ *
+ * @param {Date} asOf - Data freshness date (last month shown).
+ * @param {{start: Date, end: Date} | null} span - Selected period's span (null for all time).
+ * @returns {{start: string, end: string}} First and last "YYYY-MM" months.
+ */
+function timelineRange(asOf: Date, span: { start: Date; end: Date } | null): { start: string; end: string } {
+  const end = stats.monthKey(asOf);
+  const defaultStart = stats.monthKey(asOf, -(TIMELINE_MONTHS - 1));
+  if (!span) return { start: defaultStart, end };
+  const spanStart = stats.monthKey(span.start);
+  const overlaps = stats.monthKey(span.end) >= defaultStart;
+  return { start: overlaps && spanStart < defaultStart ? spanStart : defaultStart, end };
+}
+
+/**
  * Writes a URL to history with the slashes in `?trends=artists/…` left
  * readable (URLSearchParams encodes them as %2F; they're legal in a query).
  *
@@ -223,6 +248,7 @@ function initDashboard(root: HTMLElement): void {
     movers: $('movers')!,
     moversNote: $('movers-note')!,
     timeline: $('timeline'),
+    timelineTitle: $('timeline-title'),
     timelineNote: $('timeline-note'),
     years: $('years'),
     heatmap: $('heatmap'),
@@ -245,6 +271,8 @@ function initDashboard(root: HTMLElement): void {
     yearTotals: null,
     heatRows: null,
     timelineSeries: null,
+    timelineKey: null,
+    timelinePending: null,
     yearlyTopBands: null,
     yearlyTopAlbums: null,
   };
@@ -740,9 +768,25 @@ function initDashboard(root: HTMLElement): void {
     heatmapEl.classList.remove('is-skeleton');
   };
 
+  // The markup's heading describes the default 24-month window.
+  const defaultTimelineTitle = els.timelineTitle ? els.timelineTitle.textContent : null;
+
   const renderTimeline = (span: PeriodSpan | null): void => {
-    if (!els.timeline || !state.timelineSeries) return;
+    if (!els.timeline) return;
+    const range = timelineRange(state.asOf, state.type === 'all-time' ? null : span);
+    const key = `${range.start}/${range.end}`;
+    if (state.timelineKey !== key) {
+      // Keep the current chart up until the months for the new range arrive.
+      if (state.timelinePending !== key) loadTimeline(range).catch(() => {});
+      return;
+    }
+    if (!state.timelineSeries) return;
     const series = state.timelineSeries;
+    if (els.timelineTitle) {
+      els.timelineTitle.textContent = series.length > TIMELINE_MONTHS
+        ? `Since ${format.monthLabel(range.start)}`
+        : defaultTimelineTitle;
+    }
     const origin = series[0].month;
     let band: { from: number; to: number } | null = null;
     let bandLabel: string | undefined;
@@ -930,15 +974,19 @@ function initDashboard(root: HTMLElement): void {
     renderHeatmap(state.span);
   };
 
-  const loadTimeline = async (): Promise<void> => {
-    const end: string = stats.monthKey(state.asOf);
-    const start: string = stats.monthKey(state.asOf, -23);
+  const loadTimeline = async ({ start, end }: { start: string; end: string }): Promise<void> => {
+    const key = `${start}/${end}`;
+    state.timelinePending = key;
     const years: number[] = [];
     for (let y = Number(start.slice(0, 4)); y <= Number(end.slice(0, 4)); y++) years.push(y);
     const trends: TrendPayload[] = await Promise.all(
       years.map((y) => (data.getTrend(`years/${y}`) as Promise<TrendPayload>).catch(() => ({ months: [] })))
     );
+    // A newer period may have asked for a different range while this one loaded.
+    if (state.timelinePending !== key) return;
+    state.timelinePending = null;
     state.timelineSeries = stats.fillMonths(trends.flatMap((t) => t.months || []), start, end);
+    state.timelineKey = key;
     renderTimeline(state.span);
   };
 
@@ -1057,7 +1105,7 @@ function initDashboard(root: HTMLElement): void {
     const params = new URLSearchParams(window.location.search);
     selectPeriod(params.get('type'), params.get('period'));
     loadHistoryPanels().catch(() => {});
-    loadTimeline().catch(() => {});
+    renderTimeline(state.span);
     loadYearlyTopLists().catch(() => {
       if (els.yearlyTopBands) {
         els.yearlyTopBands.classList.remove('is-skeleton');
@@ -1085,4 +1133,5 @@ module.exports = {
     document.querySelectorAll<HTMLElement>('[data-lfm-dashboard]').forEach(initDashboard);
   },
   monthPosition,
+  timelineRange,
 };

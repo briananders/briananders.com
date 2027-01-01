@@ -23,11 +23,14 @@ My personal website, built as a custom static site generator.
 ## Project Structure
 - `src/`: Core source files including TypeScript (`src/ts/`), Sass styles (`src/styles/`), and EJS templates (`src/templates/`).
 - `build/`: The custom Node.js TypeScript build system tools (bundlers, asset movers, page mappings).
-- `test/`: Node.js native test runner suites (`test/*.test.mts`).
+- `test/`: Node.js native test runner suites (`test/*.test.mts`), with shared helpers in `test/helpers/`.
 - `package/`: The output directory for the optimized production build.
 - `dist/`: Output directory for non-public deployment artifacts (such as `dist/redirects.json`, compiled from `redirects.txt`).
 - `golden/`: The output directory for the unoptimized golden build (skips gzip/hashing).
-- `.githooks/`: Committed git hooks (activated automatically by `npm install`), including `post-merge` to auto-convert incoming legacy JavaScript from older branches into TypeScript.
+- `.githooks/`: Committed git hooks (activated automatically by `npm install`), including:
+  - `pre-commit`: blocks the commit unless `npm run lint`, `npm run build` and the tests pass, then prints test coverage. It checks the working tree, including unstaged changes, and rebuilds `package/`.
+  - `post-merge`: auto-converts incoming legacy JavaScript from older branches into TypeScript, and prints test coverage after a pull.
+  - `post-rewrite`: prints test coverage after a pull that rebased local commits.
 
 ## Installation steps
 1. Install XCode command line tools: `xcode-select --install`
@@ -53,11 +56,12 @@ My personal website, built as a custom static site generator.
 
 ### Building
 - `npm run build`: Build the site for production into the `/package` folder (including file compression and gzip) and generate `dist/redirects.json` from `redirects.txt`.
-- `npm run build:golden`: Build the site into the `/golden` folder without gzip compression and asset hashing. Build time, commit hash, and build-time randomness are pinned, so regenerating only changes files whose pages changed.
+- `npm run build:golden`: Build the site into the `/golden` folder without gzip compression and asset hashing. Build time, commit hash, and build-time randomness are pinned, so regenerating only changes files whose pages changed. The `golden-build.yml` workflow also runs this on every push to `staging` or `main` and commits any changes.
 - `npm run build:redirects`: Compile the `redirects.txt` dictionary into AWS S3 routing rules at `dist/redirects.json`.
 
 ### Testing
 - `npm test`: Runs the Node.js native test runner suite on the build processes.
+- `npm run test:coverage`: Runs the same suite and prints the percentage of source lines it covers. Files no test loads count as uncovered.
 
 ## Branches
 Branch from `staging` and open PRs against `staging`. `staging` is promoted to `main`, which deploys production.

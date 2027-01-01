@@ -27,13 +27,22 @@ function stylesReadyWatcher(callback: ReadyCallback): void {
     // If the stylesheet object is already attached, it is already loaded
     if (link.sheet) count++;
     else {
-      link.addEventListener('load', () => {
+      /**
+       * Counts this stylesheet once it is applied. A preload link also fires `load` when its file
+       * has only downloaded, so without this check it would count twice and run the callback again.
+       */
+      const countOnceApplied = (): void => {
+        if (!link.sheet) return;
+        link.removeEventListener('load', countOnceApplied);
         count++;
         checkCount();
-      });
+      };
+      link.addEventListener('load', countOnceApplied);
     }
-    checkCount();
   });
+
+  // Check after the loop, not inside it, so a page with no stylesheets is ready too.
+  checkCount();
 }
 
 /**

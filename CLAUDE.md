@@ -22,9 +22,13 @@ This is the personal website of **Brian Anders** — an Engineering Manager, You
 |---|---|
 | [briananders/briananders.com](https://github.com/briananders/briananders.com) | This repo — the main website |
 | [briananders/briananders.com-visual-diffs](https://github.com/briananders/briananders.com-visual-diffs) | Visual regression testing. `visual-diffs/` is a committed symlink to Brian's local clone, so `npm run visual-diff` only works on his machine. Agents use `npm run screenshot`. |
+| [briananders/copy-tab-urls](https://github.com/briananders/copy-tab-urls) | Cross-browser extension for copying selected tab URLs in six formats |
+| [briananders/gif-factory](https://github.com/briananders/gif-factory) | Native macOS SwiftUI app for making GIFs from photos or video |
+| [briananders/glitch-art-factory](https://github.com/briananders/glitch-art-factory) | Native macOS app and CLI for local glitch art generation |
+| [briananders/pageweight](https://github.com/briananders/pageweight) | NPM CLI, TypeScript library, and browser extension for measuring webpage weight |
 | [briananders/sublime-text-dublicate](https://github.com/briananders/sublime-text-dublicate) | VSCode extension: Sublime Duplicate Text |
-| [briananders/pageweight](https://github.com/briananders/pageweight) | NPM CLI tool for measuring webpage weight |
 | [briananders/two-way-merge](https://github.com/briananders/two-way-merge) | NPM CLI tool for two-way directory sync |
+| [briananders/VideoOptim](https://github.com/briananders/VideoOptim) | Native macOS app for local video optimization with bundled FFmpeg |
 
 ### External Data Sources (hosted on S3, managed outside this repo)
 
@@ -39,7 +43,7 @@ These paths are **preserved during deploys** via `s3-upload-allowlist.json` and 
 
 ### Last.fm Listening Dashboard
 
-`/music/listening-history/` unifies recent rolling-window listening trends (defaulting to the last 90 days) with full scrobble history (all time, rolling, year, quarter, month, week), a 24-month context timeline, year columns, a year × month heatmap, and sortable yearly top-15 bands and albums tables with all-time play counts. It uses the `src/partials/last-fm-dashboard.ejs` shell, `src/styles/posts/_last-fm-dashboard.scss`, and the controller in `src/ts/_modules/last-fm/dashboard.ts`. Legacy `/music/last-fm-scrobbles/`, `/music/last-fm/`, `/posts/last-fm/`, and `/posts/last-fm-scrobbles/` routes are retained as `robots: false` meta-refresh redirect stubs pointing to `/music/listening-history/` (see `redirects.txt` at the repo root for the full historical URL redirect map). The browser never calls the Last.fm API; everything is read from `/last-fm-history/` (user `imbanders`):
+`/music/listening-history/` unifies recent rolling-window listening trends (defaulting to the last 90 days) with full scrobble history (all time, rolling, year, quarter, month, week), a 24-month context timeline (stretched back to the selection's start when a longer period such as the last 5 years overlaps it; `timelineRange()` in `dashboard.ts`), year columns, a year × month heatmap, and sortable yearly top-15 bands and albums tables with all-time play counts (collapsed to their first 15 rows in the current sort order, with a Show all toggle). It uses the `src/partials/last-fm-dashboard.ejs` shell, `src/styles/posts/_last-fm-dashboard.scss`, and the controller in `src/ts/_modules/last-fm/dashboard.ts`. Legacy `/music/last-fm-scrobbles/`, `/music/last-fm/`, `/posts/last-fm/`, and `/posts/last-fm-scrobbles/` routes are retained as `robots: false` meta-refresh redirect stubs pointing to `/music/listening-history/` (see `redirects.txt` at the repo root for the full historical URL redirect map). The browser never calls the Last.fm API; everything is read from `/last-fm-history/` (user `imbanders`):
 
 | Path | Shape | Used for |
 |---|---|---|
@@ -47,7 +51,7 @@ These paths are **preserved during deploys** via `s3-upload-allowlist.json` and 
 | `reports/{type}_{period}.json` | `totalScrobbles` + top-50 `artists` / `albums` (rolling reports also carry `startDate`/`endDate`) | KPIs, covers, bars, focus, movers |
 | `reports/year_totals.json` | Scrobbles per year | Year columns |
 | `reports/last_updated.json` | Data freshness | "Last updated", clipping in-progress periods |
-| `trends/years/{YYYY}.json` | Monthly totals | Heatmap, 24-month timeline, year dialog |
+| `trends/years/{YYYY}.json` | Monthly totals | Heatmap, context timeline, year dialog |
 | `trends/artists/{slug}.json`, `trends/albums/{artist}/{album}.json` | Monthly plays | Drill-down dialog |
 | `images/{hash}` (`.avif`/`.webp`/`.jpg`) | Cover and artist art | `<api-image>` |
 
@@ -81,6 +85,10 @@ Architecture lives in `src/js/_modules/band-news/` and `src/js/_components/`:
 
 The binder reports both values on load as well as on `input`, because browsers restore slider positions on reload. `test/playback-controls.test.mts` runs both real page scripts against their golden markup with a faked canvas, Web Audio and animation clock, and checks positions, note timing and note frequencies frame by frame.
 
+### Open Source Section
+
+`/open-source/` (`src/templates/open-source/index.html.ejs`, styled in `src/styles/open-source/index.scss`) lists every open source repository managed under `~/Code/Open Source Projects/` ordered by `projectOrder` front matter via `build/helpers/open-source.ts` (`getOpenSourceProjects()` and `getAdjacentOpenSourceProjects()`). Individual project marketing pages live at `src/templates/open-source/<slug>.ejs`, delegate rendering to `src/partials/open-source-project.ejs` (styled in `src/styles/open-source/project.scss`), link to the exact GitHub repository URLs and package/store pages, and are cross-linked from the corresponding tiles on `/about/`. `build/helpers/seo.ts` types `/open-source/` as `CollectionPage` and emits `BreadcrumbList` structured data for `/open-source/` and `/open-source/<slug>/`.
+
 ## Tech Stack
 
 | Layer | Technology |
@@ -111,9 +119,11 @@ The binder reports both values on load as well as on `input`, because browsers r
 ├── tsconfig.json               # Node + test TypeScript config (strict, erasableSyntaxOnly)
 ├── tsconfig.browser.json       # Browser TypeScript config for src/ts/
 ├── eslint.config.mjs           # ESLint 10 + typescript-eslint flat config
-├── .githooks/post-merge        # Auto-converts legacy .js files merged from older branches
+├── .githooks/                  # pre-commit (lint, build, tests, coverage); post-merge (legacy .js conversion,
+│                               #   coverage after a pull); post-rewrite (coverage after a rebasing pull)
 │
 ├── AGENTS.md                   # Rules for every AI agent (imported above)
+├── bin/coverage-reporter.ts    # Prints repo-wide line coverage (`npm run test:coverage`)
 ├── bin/convert-js-to-ts.ts     # Automatic legacy JS → TS converter (`npm run convert-js`)
 ├── bin/screenshot.ts           # Contact-sheet screenshots + viewport-edge layout check (`npm run screenshot`)
 ├── bin/og-images.ts            # Social preview captures from front-matter recipes (`npm run og-images`)
@@ -138,7 +148,7 @@ The binder reports both values on load as well as on `input`, because browsers r
 │   └── golden-builder.ts       # Golden build: minify only, hashing/gzip flags pre-set
 │
 ├── src/
-│   ├── templates/              # EJS page templates (one per output page; includes `music/`, `posts/`, `example/`)
+│   ├── templates/              # EJS page templates (one per output page; includes `music/`, `open-source/`, `posts/`, `example/`)
 │   ├── partials/               # Reusable EJS partials (header, footer, nav, etc.)
 │   ├── layout/                 # Layout templates (base.ejs, blank.ejs, empty.ejs)
 │   ├── styles/                 # SCSS source (`system/`, `modules/`, `posts/`)
@@ -154,6 +164,7 @@ The binder reports both values on load as well as on `input`, because browsers r
 │
 ├── .github/workflows/          # CI/CD
 ├── test/                       # node:test TypeScript suites (`test/*.test.mts`)
+│   └── helpers/                # Shared test helpers: browser pages, Node scripts, stubs
 ├── scaffold/                   # TypeScript templates for `npm run scaffold` (`css.ts`, `html.ts`, `ts.ts`)
 └── visual-diffs/               # Symlink to Brian's local briananders.com-visual-diffs clone
 ```
@@ -278,6 +289,12 @@ Golden builds pin both (see Build Modes). A test fails if a template calls `Math
 - Entry scripts (no underscore) in `src/ts/` or `src/ts/posts/` map to page `scripts` front matter and compile to `package/scripts/**/*.js`
 - `document-ready` module wraps DOM-ready callbacks: `require('../_modules/document-ready.ts').document(() => { ... })`
 - Legacy JS branch merges: `.githooks/post-merge` automatically runs `node bin/convert-js-to-ts.ts` (`npm run convert-js`) to relocate `src/js/` -> `src/ts/`, rename `.js`/`.mjs` -> `.ts`/`.mts`, and rewrite relative specifiers; tighten strict types afterward and run `npm run typecheck`
+
+### Test Helpers
+
+- **Browser scripts:** `loadPage(t, { goldenPath, script })` in `test/helpers/browser-page.mts` runs a `src/ts/` script against a page's committed `golden/` markup in jsdom. It fakes the clock, animation frames and `Math.random`, records canvas calls, and fails the test on uncaught page errors. Advance time with `tick()` and `runFrames()` in small steps: a self-rescheduling timer runs only once per large step.
+- **Node scripts:** `test/helpers/script-runner.mts` loads scripts that act as soon as they're required. Install fakes with `stubModules()` before `loadScript()`. This is essential for `s3-uploader.ts`, which deletes bucket objects.
+- `web-audio.mts`, `recording-xhr.mts` and `fake-playwright.mts` stand in for Web Audio, `XMLHttpRequest` and Playwright.
 
 ### SCSS Conventions
 
@@ -526,6 +543,7 @@ Source file changes dispatch by path:
 | `npm run deploy` | Deploy production build to S3 |
 | `npm run stage` | Deploy staging build to S3 |
 | `npm test` | Run tests (requires Node 26 — use nvm first) |
+| `npm run test:coverage` | Run the full suite and print the percentage of source lines covered, counting files no test loads (used by the git hooks) |
 | `npm run typecheck` | Run strict `tsc --noEmit` on `tsconfig.json` and `tsconfig.browser.json` |
 | `npm run convert-js` | Convert any legacy `.js`/`.mjs` files (e.g. from older branches) to `.ts`/`.mts` under `src/ts/` |
 | `npm run lint` | ESLint on TypeScript sources across root, `build/`, `src/ts/`, `bin/`, `scaffold/` (check only; `lint:src` / `lint:build` auto-fix) |
@@ -542,6 +560,7 @@ Branch flow: feature branch (from `staging`) → PR into `staging` → `staging`
 - **Production**: Push to `main` branch triggers GitHub Actions → builds → deploys to `www.briananders.com` S3 bucket → invalidates CloudFront cache → creates a deploy tag
 - **Staging**: Push to `staging` branch triggers GitHub Actions → builds → deploys to `staging.briananders.com` S3 bucket
 - **PR validation**: All PRs run `typecheck`, `lint`, `build` (failing if the build changed `src/images/`, i.e. an uncommitted AVIF), and `test` via `npm ci` on Node 26.13.1
+- **Golden build**: `golden-build.yml` runs `npm run build:golden` on every push to `main` or `staging` (and after `sync-staging.yml`) and commits `golden/` to that branch if it changed. The commit uses `GITHUB_TOKEN`, so it doesn't trigger a deploy or another golden build
 - **Redirects**: `redirects.txt` at the repo root is the source `<from> <to>` dictionary; `build/helpers/generate-redirects.ts` (run on every build and via `npm run build:redirects`) compiles it into an AWS S3 Static Website Hosting routing-rules JSON array at `dist/redirects.json` (gitignored, outside `package/` so it is not uploaded publicly), collapsing identical-slug directory moves via `ReplaceKeyPrefixWith`, sorting longest-prefix-first, and enforcing S3's 50-rule ceiling.
 - **`@claude` in GitHub**: `claude.yml` installs dependencies and Chromium, lets Claude run `typecheck`, `build`, `build:golden`, `test`, `lint` and `screenshot`, and uploads `screenshots/` as a workflow artifact
 - The `s3-upload-allowlist.json` preserves `/band-news/`, `/last-fm-history/`, `/data/`, and `/movies/` paths during deploy

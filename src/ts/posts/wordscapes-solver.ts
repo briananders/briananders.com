@@ -40,12 +40,12 @@ ready.document(() => {
     if (evt) evt.preventDefault();
 
     resultsElement.innerHTML = '';
-    const inputLetters = inputElement.value.split('');
+    const inputLetters = inputElement.value.toLowerCase().split('');
 
     const matches: string[] = [];
 
     dictionary.forEach((word) => {
-      let testWord = word;
+      let testWord = word.toLowerCase();
 
       inputLetters.forEach((letter) => {
         testWord = testWord.replace(letter, '');
@@ -95,7 +95,7 @@ ready.document(() => {
         <h3>${i} Letter Words</h3>
         <p>
           ${splitResults[i].join(', ')}
-        <p>
+        </p>
       `);
     }
 

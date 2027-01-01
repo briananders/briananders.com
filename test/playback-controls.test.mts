@@ -183,8 +183,10 @@ function pageLoader(t: TestContext) {
     delete require.cache[require.resolve(page.script)];
     require(page.script);
 
-    // polyrhythm waits for its stylesheets as well as the DOM.
+    // polyrhythm waits for its stylesheets as well as the DOM. document-ready only
+    // counts a load once the sheet is attached, which jsdom never does here.
     window.document.querySelectorAll('link[href*=".css"]').forEach((link) => {
+      Object.defineProperty(link, 'sheet', { configurable: true, value: {} });
       link.dispatchEvent(new window.Event('load'));
     });
     t.mock.timers.tick(1);

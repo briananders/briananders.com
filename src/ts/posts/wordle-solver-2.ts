@@ -76,9 +76,12 @@ ready.document(() => {
 
   const KEYS = {
     BACKSPACE: 'Backspace',
+    DELETE: 'Delete',
     ARROW_LEFT: 'ArrowLeft',
     TAB: 'Tab',
     ARROW_RIGHT: 'ArrowRight',
+    UNIDENTIFIED: 'Unidentified',
+    PROCESS: 'Process',
   } as const;
 
   const EMPTY = '';
@@ -174,6 +177,21 @@ ready.document(() => {
   }
 
   /**
+   * Checks whether the same guess has another copy of a letter marked close or correct.
+   *
+   * @param {HTMLInputElement} letterInput - The letter input to look for copies of.
+   * @returns {boolean} True if a close or correct copy exists in the same line.
+   */
+  function hasMarkedCopy(letterInput: HTMLInputElement): boolean {
+    const line = letterInput.closest('.line');
+    return textInputs.some((input) => (
+      input.closest('.line') === line
+      && input.value === letterInput.value
+      && input.dataset.state !== STATES.WRONG
+    ));
+  }
+
+  /**
    * Aggregates tile states (correct, close, wrong, position exclusions, and all entered letters) from the board inputs.
    *
    * @returns {{ closeLetters: string[], wrongLetters: string[],
@@ -194,7 +212,10 @@ ready.document(() => {
       const { value } = inputElement;
       if (value === EMPTY) return;
 
-      if (state === STATES.WRONG && !closeLetters.includes(value)) {
+      if (state === STATES.WRONG && hasMarkedCopy(inputElement)) {
+        // The word has this letter, just not here and not as many times as it was guessed.
+        cannotBeLetters[letterIndex].push(value);
+      } else if (state === STATES.WRONG) {
         wrongLetters.push(value);
       } else if (state === STATES.CLOSE) {
         closeLetters.push(value);
@@ -304,7 +325,7 @@ ready.document(() => {
         indexValue++;
       }
       returnObject[letter] = indexValue;
-      lastValue = indexValue;
+      lastValue = currentValue;
     }
 
     return returnObject;
@@ -327,11 +348,12 @@ ready.document(() => {
     letterValues: Record<string, number>;
   }): WordScoreTuple[] {
     return filteredDictionary.map((word) => {
-      const wordLetterValues = word.toUpperCase().split('')
-        .map((letter) => letterValues[letter]);
-      const filteredValues = wordLetterValues.map(
-        (value, index) => ((wordLetterValues.indexOf(value) !== index ? -1 : value))
-      );
+      const letters = word.toUpperCase().split('');
+      const filteredValues = letters.map((letter, index) => {
+        // Compare letters, not values: different letters can be equally common.
+        if (letters.indexOf(letter) !== index) return -1;
+        return letterValues[letter];
+      });
       if (filteredValues.indexOf(-1) === -1) filteredValues.push(100);
       const score = filteredValues.reduce((partialSum, letterValue) => partialSum + letterValue, 0);
       return [word, score];
@@ -357,7 +379,7 @@ ready.document(() => {
       return true;
     });
 
-    const unusedLetterDictionary = dictionary.filter((word) => {
+    const unusedLetterDictionary = dictionary.map((word) => word.toUpperCase()).filter((word) => {
       const letters = word.split('');
       for (let i = 0; i < letters.length; i++) {
         if (!unusedLetters.includes(letters[i].toUpperCase())) {
@@ -535,7 +557,7 @@ ready.document(() => {
   }
 
   /**
-   * Keydown event handler for letter typing, arrow key navigation, and backspace clearing.
+   * Keydown event handler for letter typing, arrow key navigation, and backspace and delete clearing.
    *
    * @param {KeyboardEvent} evt - Keyboard event.
    * @returns {void}
@@ -558,18 +580,25 @@ ready.document(() => {
         nextInput(srcElement);
         // evt.preventDefault();
         return;
+      case KEYS.DELETE:
+      case KEYS.UNIDENTIFIED:
+      case KEYS.PROCESS:
+        // On-screen keyboards send the last two for every key, then type the letter into the emptied box.
+        resetLetter(srcElement);
+        checkLinesFull();
+        return;
       default:
     }
 
-    if (isLetter(char) && char.length === 1) {
-      resetLetter(srcElement);
-      srcElement.value = char;
-      nextInput(srcElement);
-      evt.preventDefault();
-    } else {
-      resetLetter(srcElement);
-    }
+    // Named keys such as Tab and Shift, and shortcuts such as Ctrl+C, type nothing.
+    if (key.length > 1 || evt.ctrlKey || evt.metaKey) return;
 
+    evt.preventDefault();
+    if (!isLetter(key)) return;
+
+    resetLetter(srcElement);
+    srcElement.value = char;
+    nextInput(srcElement);
     checkLinesFull();
   }
 

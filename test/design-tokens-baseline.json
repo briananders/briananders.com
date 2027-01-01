@@ -75,10 +75,6 @@
     "colors": 2,
     "px": 53
   },
-  "src/styles/posts/ant-life-simulator.scss": {
-    "colors": 0,
-    "px": 1
-  },
   "src/styles/posts/blue-green.scss": {
     "colors": 0,
     "px": 4

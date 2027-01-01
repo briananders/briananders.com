@@ -5,7 +5,7 @@ const path: typeof import('node:path') = require('path');
 
 const cssTemplate: (options: { className: string }) => string = require('./scaffold/css.ts');
 const htmlTemplate: (options: { className: string; pageName: string }) => string = require('./scaffold/html.ts');
-const tsTemplate: () => string = require('./scaffold/ts.ts');
+const tsTemplate: (options: { pageName: string }) => string = require('./scaffold/ts.ts');
 
 const getDirectories: (appRoot: string, isGoldenBuild?: boolean) => BuildDirectories = require(
   './build/constants/directories.ts',
@@ -34,7 +34,7 @@ function scaffoldPage(): void {
 
   // Create scripts file using TypeScript template
   fs.mkdirpSync(path.dirname(scriptsLocation));
-  fs.writeFile(scriptsLocation, tsTemplate(), (err: NodeJS.ErrnoException | null) => {
+  fs.writeFile(scriptsLocation, tsTemplate({ pageName }), (err: NodeJS.ErrnoException | null) => {
     if (err) throw err;
     console.log(`${scriptsLocation} successfully created`);
   });

@@ -116,6 +116,16 @@ function isMusicEntry(pagePath: string): boolean {
 }
 
 /**
+ * Whether a page is an individual project under `/open-source/`.
+ *
+ * @param pagePath - Page path without leading slash.
+ * @returns True if the path is a project page under `open-source/`.
+ */
+function isOpenSourceProject(pagePath: string): boolean {
+  return /^open-source\/.+/.test(pagePath);
+}
+
+/**
  * The schema.org type that describes a page. Front matter `schemaType` wins;
  * otherwise posts and music entries are articles and section indexes are collections.
  *
@@ -125,7 +135,9 @@ function isMusicEntry(pagePath: string): boolean {
 function schemaTypeFor(locals: Pick<SeoLocals, 'schemaType' | 'path'>): string {
   if (locals.schemaType) return locals.schemaType;
   if (isPost(locals.path) || isMusicEntry(locals.path)) return 'BlogPosting';
-  if (locals.path === 'posts/' || locals.path === 'music/') return 'CollectionPage';
+  if (locals.path === 'posts/' || locals.path === 'music/' || locals.path === 'open-source/') {
+    return 'CollectionPage';
+  }
   return 'WebPage';
 }
 
@@ -240,6 +252,18 @@ function structuredData(locals: SeoLocals, page: SeoPageBase): Record<string, un
         '@type': 'ListItem', position: index + 1, ...crumb,
       })),
     });
+  } else if (isOpenSourceProject(locals.path) || locals.path === 'open-source/') {
+    const crumbs = [
+      { name: locals.name, item: domain },
+      { name: 'Open Source', item: `${domain}open-source/` }
+    ];
+    if (isOpenSourceProject(locals.path)) crumbs.push({ name: page.title, item: page.url });
+    graph.push({
+      '@type': 'BreadcrumbList',
+      itemListElement: crumbs.map((crumb, index) => ({
+        '@type': 'ListItem', position: index + 1, ...crumb,
+      })),
+    });
   }
 
   return { '@context': 'https://schema.org', '@graph': graph };
@@ -342,6 +366,7 @@ module.exports = {
   ogImagePath,
   isPost,
   isMusicEntry,
+  isOpenSourceProject,
   schemaTypeFor,
   serializeJsonLd,
   structuredData,

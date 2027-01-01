@@ -391,6 +391,9 @@ function animate(timestamp: number): void {
 
   if (!paused) {
     animationId = window.requestAnimationFrame(animate);
+  } else {
+    // Start can run one frame while paused. Clear its ID so Play can start the loop.
+    animationId = null;
   }
 }
 

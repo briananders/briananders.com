@@ -1,5 +1,6 @@
 import type { BuildDirectories, PageMappingEntry } from '../types.ts';
 import type { AdjacentShows, ArtistShowStat, MusicHelpers } from './music.ts';
+import type { AdjacentOpenSourceProjects, OpenSourceHelpers } from './open-source.ts';
 
 const ejs: typeof import('ejs') = require('ejs');
 const fs: typeof import('fs') = require('fs');
@@ -29,6 +30,10 @@ const {
   getShowArtistSlugs,
   getArtistShowStats,
 }: MusicHelpers = require('./music.ts');
+const {
+  getOpenSourceProjects,
+  getAdjacentOpenSourceProjects,
+}: OpenSourceHelpers = require('./open-source.ts');
 
 interface ImageSourceVariant {
   src: string;
@@ -355,6 +360,26 @@ module.exports = (
      */
     getArtistShowStats(): ArtistShowStat[] {
       return getArtistShowStats(getMusicShows(pageMappingData));
+    },
+
+    /**
+     * Returns all open source project pages under `/open-source/`, ordered by
+     * `projectOrder` and then alphabetically by title.
+     *
+     * @returns Ordered open source project pages.
+     */
+    getOpenSourceProjects(): PageMappingEntry[] {
+      return getOpenSourceProjects(pageMappingData);
+    },
+
+    /**
+     * Returns the adjacent previous and next open source project entries around `currentPath`.
+     *
+     * @param currentPath - Current open source project page path.
+     * @returns Adjacent open source projects.
+     */
+    getAdjacentOpenSourceProjects(currentPath: string): AdjacentOpenSourceProjects {
+      return getAdjacentOpenSourceProjects(getOpenSourceProjects(pageMappingData), currentPath);
     },
 
     /**
