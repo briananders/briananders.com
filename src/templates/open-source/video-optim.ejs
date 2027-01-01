@@ -1,0 +1,103 @@
+---
+title: "VideoOptim"
+altTitle: "VideoOptim"
+description: "A native macOS app that queues videos locally and optimizes or converts them with bundled FFmpeg without ever uploading your files."
+metaDescription: "Native macOS app that queues videos locally and optimizes or converts them with bundled FFmpeg without uploading files."
+date: 2026-12-03
+priority: 0.8
+pageClasses:
+  - 'open-source'
+  - 'project'
+projectOrder: 7
+projectCategory: "Native macOS App"
+projectTagline: "Drop a queue of videos onto a native macOS window and shrink or convert them locally with bundled FFmpeg — originals stay untouched and every output is decoded and verified."
+projectSummary: "Native macOS app that queues videos locally for lossless stream-copy optimization or verified lossy conversion with bundled FFmpeg across MP4, MOV, MKV, WebM, AVI, and WMV."
+projectIcon: "/images/open-source/video-optim.png"
+projectIconAlt: "VideoOptim macOS application icon"
+repoUrl: "https://github.com/briananders/VideoOptim"
+repoName: "briananders/VideoOptim"
+primaryActions:
+  - label: "View on GitHub"
+    url: "https://github.com/briananders/VideoOptim"
+    primary: true
+quickFacts:
+  - label: "Platform"
+    value: "macOS 13+ (Swift + bundled FFmpeg)"
+  - label: "Privacy"
+    value: "100% local — files never uploaded"
+  - label: "Output safety"
+    value: "Writes name-optimized.ext beside source"
+  - label: "Repository"
+    value: "briananders/VideoOptim"
+    url: "https://github.com/briananders/VideoOptim"
+features:
+  - title: "Drop-in local video queue"
+    description: "Drag files into the queue or click Add videos. Process entire batches locally with cancellation support and zero cloud uploads or file-size paywalls."
+  - title: "Originals always stay intact"
+    description: "Every finished encode writes beside the original as `name-optimized.ext`. Same-format runs publish a file only when the verified output is genuinely smaller."
+  - title: "Strict lossless verification"
+    description: "Lossless mode never silently degrades pixels. It checks stream layout, dimensions, pixel format, duration, complete decode, and decoded media hashes before publishing."
+  - title: "Opt-in lossy & container conversion"
+    description: "Enable Allow lossy compression to shrink files further or convert across MP4, MOV, MKV, WebM, AVI, and WMV using curated FFmpeg profiles."
+  - title: "Smart stream & metadata preservation"
+    description: "Preserves global metadata, chapters, variable frame timestamps, compatible subtitles, and Apple-friendly `faststart` + `hvc1` signaling — warning ahead of time on HDR, alpha, or interlaced footage."
+  - title: "Transparent diagnostics"
+    description: "Records exact FFmpeg/FFprobe commands, exit codes, and stderr in a rotated local log (`~/Library/Application Support/VideoOptim/Logs/VideoOptim.log`) so every failure is inspectable."
+comparisonTable:
+  heading: "Lossy encoding profiles by container"
+  caption: "When Allow lossy compression is enabled, VideoOptim selects an encoder and audio fallback matched to the target container."
+  columns:
+    - "Container"
+    - "Video codec"
+    - "Audio handling"
+  rows:
+    - - "MP4 / MOV"
+      - "HEVC / H.265 (`libx265`, `hvc1`, `+faststart`)"
+      - "Stream copy when compatible, else AAC 192 kbit/s"
+    - - "MKV"
+      - "AV1 (`libsvtav1`)"
+      - "Stream copy source audio; preserves attachments & SubRip subtitles"
+    - - "WebM"
+      - "VP9 (`libvpx-vp9`)"
+      - "Opus 160 kbit/s; preserves WebVTT subtitles"
+    - - "MPEG-TS (`TS`/`MTS`/`M2TS`)"
+      - "H.264 (`libx264`)"
+      - "Stream copy compatible audio packets"
+    - - "AVI"
+      - "MPEG-4 Part 2 (`mpeg4`)"
+      - "Copy MP3/PCM, else MP3 192 kbit/s (legacy compatibility)"
+    - - "WMV"
+      - "WMV2 (`wmv2`)"
+      - "Copy WMA1/WMA2, else WMA2 192 kbit/s (legacy compatibility)"
+codeExamples:
+  - heading: "Build and launch the macOS app bundle"
+    caption: "Bundles FFmpeg/FFprobe and non-system libraries, generates the multi-resolution icon, and builds `dist/VideoOptim.app`."
+    language: "bash"
+    code: |
+      git clone https://github.com/briananders/VideoOptim.git
+      cd VideoOptim
+      ./scripts/build-app.sh
+      open dist/VideoOptim.app
+  - heading: "Verify media, queue, and packaged binaries"
+    caption: "Run the media/queue tests and verify the packaged app against its exact shipped FFmpeg binaries."
+    language: "bash"
+    code: |
+      ./scripts/test.sh
+      ./scripts/verify-app.sh
+technicalNotes:
+  - "Same-as-input mode supports MP4, M4V, MOV, MKV, WebM, AVI, WMV, TS, MTS, and M2TS without resizing or altering frame rate."
+  - "Invalid probe metadata fails before conversion starts; cancellation immediately terminates the active process without publishing partial files."
+  - "Packaging inspects every bundled binary and writes the highest required macOS version into `Info.plist` so builds never misstate OS compatibility."
+  - "Verified by strict Swift checks, 100% function / 95%+ line LLVM coverage on `Optimizer.swift`, real media conversion suites, and native layout snapshots at 360, 600, 800, 1024, and 1440 points."
+ogImage:
+  selector: 'main'
+  alt: 'VideoOptim project overview: native macOS app for local video optimization with bundled FFmpeg'
+  position: 'top'
+  width: 1100
+layout: base
+styles:
+  - 'main'
+  - 'open-source/project'
+---
+
+<%- partial('open-source-project', locals); %>

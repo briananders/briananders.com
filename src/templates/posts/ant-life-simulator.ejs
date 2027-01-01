@@ -1,11 +1,15 @@
 ---
-title: "Ant Life Simulator"
-description: "Ants and anteaters will face off in a competitive arena of life, death, and reproduction. The rules for
-the simulation are as follows..."
-date: 2022-05-23
+title: "Langton’s Ant"
+description: "One ant, two rules, and about 10,000 steps of chaos before it starts building a highway. Change the rule or add more ants to see what else emerges."
+date: 2026-12-31
 priority: 0.8
 pageClasses:
-- 'posts ant-life-simulator'
+- 'posts'
+- 'langtons-ant'
+ogImage:
+  selector: '#board'
+  alt: 'Langton’s ant building a diagonal highway out of a cloud of dark and white squares'
+  wait: 12500
 layout: base
 styles:
 - 'main'
@@ -14,41 +18,109 @@ scripts:
 - 'posts/ant-life-simulator/index'
 ---
 
-<section class="content">
-  <ol>
-    <li>50 ants (white)</li>
-    <li>20 anteaters (green)</li>
-    <li>2 adjacent elements of the same type can reproduce. Anteaters, 1 in 8 opportunities. Ants, every other
-      opportunity.</li>
-    <li>If an anteater is surrounded by ants, the ants will eat the anteater.</li>
-    <li>If an ant is adjacent to an anteater, the anteater will eat it.</li>
-    <li>If an anteater goes without eating for 12 turns, it will starve.</li>
-    <li>Ants move first</li>
-  </ol>
+<section>
+  <div class="content">
+    <p>
+      The ant lives on a grid of squares that all start out dark. At every step it looks at the square it’s
+      standing on and does three things:
+    </p>
+    <ol>
+      <li>On a dark square, turn right. On a white square, turn left.</li>
+      <li>Flip the square to the other color.</li>
+      <li>Move forward one square.</li>
+    </ol>
+  </div>
 </section>
 
-<div class="content">
-  <div id="board">
-  </div>
+<section>
+  <div class="content">
+    <%# Not a form: all.ts blocks Enter inside forms, and Enter should apply the rule. %>
+    <div id="controls" class="cluster" role="group" aria-label="Simulation settings">
+      <label for="preset">
+        Pattern
+        <select id="preset">
+          <option value="RL" selected>Classic ant</option>
+          <option value="RLR">Endless chaos</option>
+          <option value="LLRR">Symmetric brain</option>
+          <option value="LRRRRRLLR">Square filler</option>
+          <option value="LLRRRLRLRLLR">Winding highway</option>
+          <option value="RRLLLRLLLRRR">Growing triangle</option>
+          <option value="">Custom</option>
+        </select>
+      </label>
+      <label for="rule">
+        Rule
+        <input id="rule" type="text" value="RL" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="rule-help rule-error">
+      </label>
+      <label for="speed">
+        <span>Speed: <output id="speed-value" for="speed">960 steps/s</output></span>
+        <input id="speed" type="range" min="0" max="7" value="5" step="1">
+      </label>
+    </div>
 
-  <div class="overlay-container">
-    <div class="overlay" id="overlay">
-      <button type="button" id="button" class="button">Start</button>
+    <p id="rule-error" class="error" role="alert"></p>
+    <ol id="rule-key" class="cluster" aria-label="Turn for each color"></ol>
+
+    <canvas id="board" role="img" aria-label="Board showing the trail left by the ants"></canvas>
+
+    <div class="cluster toolbar">
+      <button id="play" class="button play" type="button">Play</button>
+      <button id="step" type="button">Step</button>
+      <button id="reset" type="button">Reset</button>
+      <button id="add-ant" type="button">Add ant</button>
+      <p class="counts">Steps: <span id="step-count">0</span> · Ants: <span id="ant-count">1</span></p>
     </div>
   </div>
-</div>
+</section>
 
-<section class="content">
-  <div class="score-bar">
-    <span id="ants-bar"></span>
-    <span id="ant-eaters-bar"></span>
+<section>
+  <div class="content">
+    <h2>Order, chaos, highway</h2>
+    <p>
+      The first few hundred steps make small, often symmetric patterns. Then the trail turns into a mess that looks
+      random, even though nothing here is. After about 10,000 steps the ant locks into a loop of 104 moves that shifts
+      it two squares diagonally each time, and it builds a straight highway until something gets in its way.
+    </p>
+    <p>
+      Every finite starting pattern anyone has tried ends in that same highway, but nobody has proved that it always
+      will. What is proved is that the ant can never stay inside a limited area, no matter what the grid looks like.
+    </p>
+    <p>
+      That proof needs an endless grid. This board wraps around, so an ant that leaves one side comes back on the
+      other. Sooner or later the highway runs into old trail, and the chaos starts again.
+    </p>
   </div>
+</section>
 
-  <ul id="score-board" class="paragraph">
-    <li>Ants: <span id="ants-count">0</span></li>
-    <li>Anteaters: <span id="ant-eaters-count">0</span></li>
-    <li>Ants Eaten: <span id="ants-eaten">0</span></li>
-    <li>Anteaters Eaten: <span id="ant-eaters-eaten">0</span></li>
-    <li>Anteaters Starved: <span id="ant-eaters-killed">0</span></li>
-  </ul>
+<section>
+  <div class="content">
+    <h2>More colors, more ants</h2>
+    <p id="rule-help">
+      A rule is a list of 2 to 12 turns, one for each color: <strong>R</strong> for right, <strong>L</strong> for left.
+      The ant makes the turn for the color it’s on, then changes the square to the next color in the list. The classic
+      ant is RL.
+    </p>
+    <p>Type any of these into the rule box, or make up your own:</p>
+    <ul id="rule-examples">
+      <li><strong>LR</strong>: The classic ant in a mirror. It builds the same highway in a different direction.</li>
+      <li><strong>RR</strong>: Every turn is a right turn, so the ant circles the same four squares forever. A rule needs both letters to get anywhere.</li>
+      <li><strong>RLR</strong>: A ragged cloud that keeps growing. After 200,000 steps it still hasn’t settled into a pattern.</li>
+      <li><strong>RLLR</strong>: A boxy maze that keeps rebuilding itself into nearly mirrored halves.</li>
+      <li><strong>LLRR</strong>: A rounder shape with the same habit. It looks a bit like a brain.</li>
+      <li><strong>LRRRRRLLR</strong>: A square that the ant fills in as it goes, until it covers the whole board.</li>
+      <li><strong>LLRRRLRLRLLR</strong>: Chaos first, then a wavy highway that runs sideways instead of diagonally.</li>
+      <li><strong>RRLLLRLLLRRR</strong>: A knot of color that shoots out straight lines and fills in a growing triangle.</li>
+    </ul>
+    <p>
+      The longer rules take tens of thousands of steps to show their shape, so turn the speed up.
+    </p>
+    <p>
+      Click anywhere on the board to drop another ant there. They share the grid, so they keep scrambling and
+      undoing each other’s work.
+    </p>
+    <p>
+      Computer scientist Chris Langton described the ant in 1986.
+      <%- inlineLink('Read more on Wikipedia', { href: 'https://en.wikipedia.org/wiki/Langton%27s_ant' }) %>.
+    </p>
+  </div>
 </section>

@@ -1,0 +1,45 @@
+#!/bin/sh
+# Blocks the commit unless lint, both builds and the tests all pass, then prints
+# test coverage. Checks the working tree, not just staged changes. The golden
+# build is staged, so rendered changes are always committed with their source.
+
+. "$(dirname "$0")/_common.sh"
+use_project_node || exit 1
+
+log_dir=$(mktemp -d)
+trap 'rm -rf "$log_dir"' EXIT
+
+# Prints a failed check's output and stops the commit.
+block_commit() {
+  cat "$log_dir/$2" >&2
+  echo "Commit blocked: $1 failed." >&2
+  exit 1
+}
+
+echo "Running lint and build..."
+npm run --silent lint >"$log_dir/lint" 2>&1 &
+lint_pid=$!
+npm run --silent build >"$log_dir/build" 2>&1 &
+build_pid=$!
+
+# Wait for both before reporting, so a lint failure never leaves a build running.
+wait "$lint_pid"
+lint_status=$?
+wait "$build_pid"
+build_status=$?
+[ "$lint_status" -eq 0 ] || block_commit "npm run lint" lint
+[ "$build_status" -eq 0 ] || block_commit "npm run build" build
+
+# Both builds can write AVIFs into src/images/, so they take turns. The tests
+# read golden/, so it has to be current before they run.
+echo "Running golden build..."
+npm run --silent build:golden >"$log_dir/golden" 2>&1 || block_commit "npm run build:golden" golden
+if [ -n "$(git status --porcelain -- golden)" ]; then
+  echo "Golden output changed: staging golden/."
+  git add -A -- golden
+fi
+
+# The suite runs its own build into package/, so it can't overlap the one above.
+echo "Running tests..."
+npm run --silent test:coverage >"$log_dir/test" 2>&1 || block_commit "npm test" test
+print_coverage "$log_dir/test"

@@ -6,6 +6,17 @@ date: 2022-03-26
 priority: 0.8
 pageClasses:
 - 'posts making-animations-with-squares'
+metaDescription: 'My mesmerizing circle patterns canvas experiment, rebuilt to animate squares instead of circles. Click the canvas to add shapes.'
+ogImage:
+  selector: '#canvas'
+  alt: 'Overlapping squares sweeping across the canvas in a mesmerizing pattern'
+  wait: 1000
+  actions:
+    - select: ['#fill-style', 'fill-color']
+    - click: ['#canvas', 0.2, 0.3]
+    - click: ['#canvas', 0.75, 0.25]
+    - click: ['#canvas', 0.35, 0.75]
+    - click: ['#canvas', 0.7, 0.7]
 layout: base
 styles:
 - 'main'
@@ -40,7 +51,7 @@ scripts:
     </label>
     <span>
       <button id="erase-button" type="button">Erase</button>
-      <button id="pause-button" type="button">Pause</button>
+      <button id="pause-button" class="button pause" type="button">Pause</button>
       <button id="clear-button" type="button">Clear</button>
     </span>
   </form>
