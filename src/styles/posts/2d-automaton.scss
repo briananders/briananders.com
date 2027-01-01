@@ -7,8 +7,8 @@ canvas {
   height: 100vh;
   max-height: 100vw;
   display: block;
-  border: 2px solid $palette--divider-color;
-  margin: $s6 auto 0;
+  @include border--light;
+  margin-top: space(6);
 }
 
 td {

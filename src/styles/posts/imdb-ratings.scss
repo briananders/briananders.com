@@ -1,12 +1,7 @@
 @use "system/utilities" as *;
-
-
-// .movies-container {
-
-// }
-
 .rating-selector {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: space(2);
   margin-bottom: space(2);
@@ -37,28 +32,40 @@
 }
 
 .movies-grid {
-  @include grid($no-padding: true);
+  @include grid-container;
+  display: grid;
   gap: space(3);
-  justify-content: center;
-  width: min(100%, $content-max-width);
-  margin-left: auto;
-  margin-right: auto;
+  // Fluid cards, capped at the poster source width at every breakpoint.
+  grid-template-columns: repeat(2, minmax(0, 272px));
 
   @include mq($medium) {
-    justify-content: flex-start;
+    grid-template-columns: repeat(3, minmax(0, 272px));
+  }
+
+  @include mq($large) {
+    grid-template-columns: repeat(4, minmax(0, 272px));
   }
 }
 
 a.movie {
-  // width: 240px;
   display: flex;
   flex-direction: column;
   gap: space(1);
+  min-width: 0;
+  overflow-wrap: anywhere;
 
+  api-image,
+  picture,
   img {
     display: block;
     width: 100%;
-    max-width: 240px;
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: var(--poster-aspect-ratio);
+  }
+
+  api-image {
+    flex-shrink: 0;
   }
 
   .movie-info {
@@ -81,6 +88,7 @@ a.movie {
 
   .ratings {
     display: flex;
+    flex-wrap: wrap;
     gap: space(1);
     align-items: center;
   }
@@ -95,17 +103,4 @@ a.movie {
     @include type--body-small;
   }
 
-  grid-column: span 4;
-
-  @include mq(480px) {
-    grid-column: span 2;
-  }
-
-  @include mq($medium) {
-    grid-column: span 4;
-  }
-
-  @include mq($large) {
-    grid-column: span 3;
-  }
 }

@@ -1,4 +1,4 @@
-@import "system/utilities";
+@use "system/utilities" as *;
 
 sound-pad {
   display: block;
@@ -7,9 +7,7 @@ sound-pad {
 pad-component {
   display: block;
   width: 100%;
-  height: 400px;
-
-  display: block;
-  border: 2px solid $palette--divider-color;
-  margin: $s6 auto 0;
+  height: 25rem;
+  @include border--light;
+  margin: space(6) auto 0;
 }

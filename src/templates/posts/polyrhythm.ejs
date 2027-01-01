@@ -5,6 +5,13 @@ date: 2024-12-24
 priority: 0.8
 pageClasses:
   - 'posts polyrhythm'
+metaDescription: 'A polyrhythm visualizer: balls moving at related speeds play notes from a musical scale each time they hit the wall. Surprisingly relaxing.'
+ogImage:
+  selector: '.canvas-container'
+  alt: 'Balls bouncing at related speeds in the polyrhythm visualizer'
+  wait: 9000
+  actions:
+    - click: '#play'
 layout: base
 styles:
   - 'main'
@@ -27,7 +34,7 @@ scripts:
     <p>To accomplish this, I used some math to set the velocity of each ball to be a ratio of the other ball velocities. There is a simple mathematical function that sets the velocity. Each ball is assigned a specific tone on the repeating scale of A, C, E, G in different octaves. When the ball touches a wall, the assigned tone plays.</p>
 
     <div class="canvas-container">
-      <button id="play" class="button" >Start</button>
+      <button id="play" class="button play" type="button">Start</button>
 
       <canvas id="canvas"></canvas>
     </div>
