@@ -46,6 +46,13 @@ function runUntilLeadTone({ page, audio }: Polyrhythm, count: number): Recording
   return assert.fail(`the fastest circle never hit a wall ${count} times`);
 }
 
+/**
+ * Returns the height of every circle in the latest frame, in drawing order.
+ */
+function latestHeights(page: BrowserPage): number[] {
+  return page.context().callsTo('arc').slice(-CIRCLES).map((call) => Number(call.args[1]));
+}
+
 describe('polyrhythm', () => {
   test('draws nothing until play is pressed, then hides the button', async (t) => {
     const { page, audio } = await loadPolyrhythm(t);
@@ -137,6 +144,108 @@ describe('polyrhythm', () => {
     assert.ok(Number(canvas.callsTo('arc').at(-CIRCLES)?.args[1]) > heightAtBounce);
   });
 
+  test('enables pause and reset only once the simulation has started', async (t) => {
+    const { page } = await loadPolyrhythm(t);
+    const pause = page.query<HTMLButtonElement>('#pause-button');
+    const reset = page.query<HTMLButtonElement>('#reset-button');
+    assert.ok(pause.disabled && reset.disabled);
+
+    page.query('#play').click();
+    assert.ok(!pause.disabled && !reset.disabled);
+  });
+
+  test('pause freezes every circle and play carries on from the same place', async (t) => {
+    const { page } = await loadPolyrhythm(t);
+    const pause = page.query('#pause-button');
+    page.query('#play').click();
+    page.tick(500);
+    const before = latestHeights(page);
+    const { calls } = page.context();
+
+    pause.click();
+    assert.equal(pause.textContent, 'Play');
+    calls.length = 0;
+    page.tick(1000);
+    assert.equal(calls.length, 0, 'nothing is drawn while paused');
+
+    pause.click();
+    assert.equal(pause.textContent, 'Pause');
+    const after = latestHeights(page);
+    const steps = after.map((height, index) => height - before[index]);
+    assert.ok(steps.every((step) => step > 0 && step < 1), 'each circle moves a single step on');
+  });
+
+  test('pausing and playing repeatedly never runs two loops at once', async (t) => {
+    const { page } = await loadPolyrhythm(t);
+    const pause = page.query('#pause-button');
+    page.query('#play').click();
+    for (let press = 0; press < 6; press += 1) pause.click();
+    const canvas = page.context();
+    canvas.calls.length = 0;
+    page.tick(STEP_MS);
+    assert.equal(canvas.callsTo('clearRect').length, 1);
+  });
+
+  test('play wakes audio that was suspended while paused', async (t) => {
+    const { page, audio } = await loadPolyrhythm(t);
+    const pause = page.query('#pause-button');
+    page.query('#play').click();
+    pause.click();
+    const resume = t.mock.fn(() => Promise.reject(new Error('a phone call holds the audio')));
+    Object.assign(audio[0], { state: 'suspended', resume });
+    pause.click();
+    await page.flush();
+    assert.equal(resume.mock.callCount(), 1);
+  });
+
+  test('reset while running restarts from the top and keeps going', async (t) => {
+    const { page } = await loadPolyrhythm(t);
+    page.query('#play').click();
+    const firstFrame = latestHeights(page);
+    page.tick(500);
+    assert.notDeepEqual(latestHeights(page), firstFrame);
+
+    page.query('#reset-button').click();
+    page.tick(STEP_MS);
+    assert.deepEqual(latestHeights(page), firstFrame);
+    page.tick(STEP_MS);
+    assert.ok(latestHeights(page).every((height, index) => height > firstFrame[index]));
+  });
+
+  test('reset while paused redraws the circles at the top and stays paused', async (t) => {
+    const loaded = await loadPolyrhythm(t);
+    const { page } = loaded;
+    const canvas = page.context();
+    page.query('#play').click();
+    const baseColor = canvas.callsTo('stroke')[0].strokeStyle;
+    runUntilLeadTone(loaded, 1);
+    page.query('#pause-button').click();
+    canvas.calls.length = 0;
+
+    page.query('#reset-button').click();
+    assert.deepEqual(latestHeights(page), Array(CIRCLES).fill(22.5), 'touching the top edge');
+    assert.equal(canvas.callsTo('stroke')[0].strokeStyle, baseColor, 'the bounce flash is cleared');
+    page.tick(1000);
+    assert.equal(canvas.callsTo('clearRect').length, 1);
+    assert.equal(page.query('#pause-button').textContent, 'Play');
+  });
+
+  test('reset keeps the chosen speed and pitch', async (t) => {
+    const loaded = await loadPolyrhythm(t);
+    const { page, audio } = loaded;
+    page.setValue('#speed', '2');
+    page.setValue('#pitch', '-12');
+    page.query('#play').click();
+    const firstFrame = latestHeights(page);
+    page.query('#reset-button').click();
+    page.tick(STEP_MS);
+
+    assert.deepEqual(latestHeights(page), firstFrame);
+    assert.equal(page.query<HTMLInputElement>('#speed').value, '2');
+    for (let step = 0; step < 4000 && audio[0].oscillators.length === 0; step += 1) page.tick(STEP_MS);
+    assert.equal(audio[0].oscillators[0].frequency.value, LEAD_TONE / 2);
+  });
+
   test('falls back to the prefixed audio context', async (t) => {
     const { page, audio } = await loadPolyrhythm(t, 'webkitAudioContext');
     page.query('#play').click();
@@ -148,12 +257,14 @@ describe('polyrhythm', () => {
     const { page } = await loadPolyrhythm(t, 'unsupportedAudioContext');
     page.query('#play').click();
     assert.equal(page.query('#play').style.display, '');
+    assert.equal(page.query<HTMLButtonElement>('#pause-button').disabled, true);
     assert.equal(page.context().calls.length, 0);
   });
 
   test('leaves the page alone when the canvas has no 2D context', async (t) => {
     const page = await loadPage(t, {
-      body: '<link href="a.css"><canvas id="canvas"></canvas><button id="play"></button>',
+      body: '<link href="a.css"><canvas id="canvas"></canvas><button id="play"></button>'
+        + '<button id="pause-button"></button><button id="reset-button"></button>',
       script: 'posts/polyrhythm.ts',
       setup: (window) => {
         installWebAudio(window);

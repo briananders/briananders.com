@@ -78,7 +78,7 @@ Architecture lives in `src/js/_modules/band-news/` and `src/js/_components/`:
 
 ### Audio Simulation Controls
 
-`/posts/polyrhythm/` and `/posts/pendulum-wave/` share Speed and Pitch sliders. `src/partials/playback-controls.ejs` renders them (each page passes its own speed range), `src/ts/_modules/playback-controls.ts` binds them, and `src/styles/modules/_simulation-controls.scss` lays out the control row. Both controls are uniform multipliers, which is what keeps each simulation intact:
+`/posts/polyrhythm/` and `/posts/pendulum-wave/` share Speed and Pitch sliders. `src/partials/playback-controls.ejs` renders them (each page passes its own speed range), `src/ts/_modules/playback-controls.ts` binds them, and `src/styles/modules/_simulation-controls.scss` lays out the controls, giving each slider a full-width row so it can be set precisely. Both pages also have Pause/Play and Reset buttons, bound in each page's own script; Reset restarts the motion and keeps the slider values. Both controls are uniform multipliers, which is what keeps each simulation intact:
 
 - **Speed** scales the one clock every element reads (polyrhythm's per-tick step, pendulum-wave's `time`), so every bounce or swing interval stretches by the same factor and the ratios between elements never change, even when speed changes mid-run.
 - **Pitch** transposes every tone by whole equal-tempered semitones (`transpose()`), −24 to +12, so the scale moves without detuning. It applies from the next note.

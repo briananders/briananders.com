@@ -4,6 +4,11 @@ const { bindPlaybackControls, transpose } = require('../_modules/playback-contro
 let canvasContext!: CanvasRenderingContext2D;
 let canvas!: HTMLCanvasElement;
 let playButton!: HTMLButtonElement;
+let pauseButton!: HTMLButtonElement;
+let resetButton!: HTMLButtonElement;
+
+// The next scheduled frame, or null while the simulation isn't running.
+let frameTimer: number | null = null;
 
 const circles: Circle[] = [];
 const WIDTH = 1000;
@@ -257,7 +262,7 @@ function draw(): void {
   update();
   drawCanvas();
 
-  window.setTimeout(draw, 1000 / 240);
+  frameTimer = window.setTimeout(draw, 1000 / 240);
 
   // document.querySelector('debug').innerText += audioCtx.state.toString();
 }
@@ -322,6 +327,62 @@ function clear(): void {
 }
 
 /**
+ * Freezes the simulation. Notes already sounding fade out on their own.
+ *
+ * @returns {void}
+ */
+function pause(): void {
+  if (frameTimer !== null) {
+    window.clearTimeout(frameTimer);
+    frameTimer = null;
+  }
+  pauseButton.textContent = 'Play';
+}
+
+/**
+ * Continues a paused simulation from where it stopped.
+ *
+ * @returns {void}
+ */
+function resume(): void {
+  // iOS suspends audio when the page is backgrounded, and rejects while a call holds it.
+  if (audioCtx.state !== 'running') {
+    audioCtx.resume().catch(() => undefined);
+  }
+  pauseButton.textContent = 'Pause';
+  draw();
+}
+
+/**
+ * Switches between paused and running.
+ *
+ * @returns {void}
+ */
+function togglePause(): void {
+  if (frameTimer === null) {
+    resume();
+  } else {
+    pause();
+  }
+}
+
+/**
+ * Returns every circle to its starting position. A running simulation carries
+ * on from there; a paused one stays paused. Speed and pitch keep their values.
+ *
+ * @returns {void}
+ */
+function resetSimulation(): void {
+  circles.length = 0;
+  createCircles();
+
+  if (frameTimer === null) {
+    clear();
+    drawCanvas();
+  }
+}
+
+/**
  * Binds UI click event listeners, such as the play button to start audio context.
  *
  * @returns {void}
@@ -341,7 +402,12 @@ function setUpEvents(): void {
     // });
 
     playButton.style.display = 'none';
+    pauseButton.disabled = false;
+    resetButton.disabled = false;
   });
+
+  pauseButton.addEventListener('click', togglePause);
+  resetButton.addEventListener('click', resetSimulation);
 }
 
 /**
@@ -352,7 +418,9 @@ function setUpEvents(): void {
 function initialize(): void {
   const canvasEl = document.getElementById('canvas') as HTMLCanvasElement | null;
   const playButtonEl = document.getElementById('play') as HTMLButtonElement | null;
-  if (!canvasEl || !playButtonEl) {
+  const pauseButtonEl = document.getElementById('pause-button') as HTMLButtonElement | null;
+  const resetButtonEl = document.getElementById('reset-button') as HTMLButtonElement | null;
+  if (!canvasEl || !playButtonEl || !pauseButtonEl || !resetButtonEl) {
     return;
   }
 
@@ -364,6 +432,8 @@ function initialize(): void {
   canvas = canvasEl;
   canvasContext = context;
   playButton = playButtonEl;
+  pauseButton = pauseButtonEl;
+  resetButton = resetButtonEl;
 
   setCanvasDimensions();
 
