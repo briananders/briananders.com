@@ -10,6 +10,7 @@ All workflows run on `ubuntu-latest` (Ubuntu 26.04 LTS), use Node 24-native acti
 | `deploy-staging.yml` | Push to `staging`, `workflow_dispatch` | Builds and deploys to `staging.briananders.com` via `npm run stage`. Queued via native `concurrency` (`cancel-in-progress: false`). |
 | `deploy-production.yml` | Push to `main`, `workflow_dispatch` | Builds, deploys to `www.briananders.com` via `npm run deploy`, invalidates CloudFront, and pushes a `deploy/<timestamp>` tag. Queued via native `concurrency` (`cancel-in-progress: false`). |
 | `sync-staging.yml` | Push to `main` | Merges `origin/main` back into `staging` when non-`.github` files differ. |
+| `golden-build.yml` | Push to `main` or `staging`, completion of `sync-staging.yml` | Runs `npm run build:golden` and, if `golden/` changed, commits it to the same branch as "Update golden build". The pre-commit hook runs on that commit, so lint, build and tests must pass. If the branch moved during the build, it leaves the update to the newer commit's run. |
 | `claude-code-review.yml` | PR `opened`, `synchronize` | Runs automated PR review via `anthropics/claude-code-action@v1`. |
 | `claude.yml` | `@claude` mentions on issues, PR comments, and reviews | Sets up Node + Chromium and runs `anthropics/claude-code-action@v1` with `typecheck`, `build`, `build:golden`, `test`, `lint`, and `screenshot` allowed; uploads `screenshots/` as an artifact. |
 

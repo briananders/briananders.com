@@ -56,7 +56,7 @@ My personal website, built as a custom static site generator.
 
 ### Building
 - `npm run build`: Build the site for production into the `/package` folder (including file compression and gzip) and generate `dist/redirects.json` from `redirects.txt`.
-- `npm run build:golden`: Build the site into the `/golden` folder without gzip compression and asset hashing. Build time, commit hash, and build-time randomness are pinned, so regenerating only changes files whose pages changed.
+- `npm run build:golden`: Build the site into the `/golden` folder without gzip compression and asset hashing. Build time, commit hash, and build-time randomness are pinned, so regenerating only changes files whose pages changed. The `golden-build.yml` workflow also runs this on every push to `staging` or `main` and commits any changes.
 - `npm run build:redirects`: Compile the `redirects.txt` dictionary into AWS S3 routing rules at `dist/redirects.json`.
 
 ### Testing
