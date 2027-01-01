@@ -22,6 +22,9 @@ for script in "$@"; do :; done
 echo "$script" >> "$NPM_CALLS"
 echo "output from $script"
 if [ "$script" = "test:coverage" ] && [ -z "$NO_COVERAGE" ]; then echo "${COVERAGE_LINE}"; fi
+if [ "$script" = "build:golden" ] && [ -n "$GOLDEN_OUTPUT" ]; then
+  mkdir -p golden && echo "$GOLDEN_OUTPUT" > golden/index.html
+fi
 if [ "$script" = "$FAIL_SCRIPT" ]; then exit 1; fi
 `;
 
@@ -151,13 +154,13 @@ describe('git hooks', () => {
   test('a commit passes when every check passes, and prints coverage', () => {
     const repo = createRepo();
     const output = git(repo, ['commit', '--allow-empty', '-m', 'second']);
-    assert.deepEqual(npmCalls().slice().sort(), ['build', 'lint', 'test:coverage']);
+    assert.deepEqual(npmCalls().slice().sort(), ['build', 'build:golden', 'lint', 'test:coverage']);
     assert.equal(npmCalls().at(-1), 'test:coverage', 'tests share package/ with the build, so they run after it');
     assert.ok(output.includes(COVERAGE_LINE), output);
     assert.equal(output.includes('output from'), false, 'passing checks stay quiet');
   });
 
-  ['lint', 'build', 'test:coverage'].forEach((script) => {
+  ['lint', 'build', 'build:golden', 'test:coverage'].forEach((script) => {
     test(`a failing ${script} blocks the commit and shows its output`, () => {
       const repo = createRepo();
       const before = git(repo, ['rev-parse', 'HEAD']);
@@ -167,6 +170,20 @@ describe('git hooks', () => {
       assert.ok(result.stderr.includes('Commit blocked'), result.stderr);
       assert.equal(git(repo, ['rev-parse', 'HEAD']), before);
     });
+  });
+
+  test('a commit includes the golden output its source produces', () => {
+    const repo = createRepo();
+    const output = git(repo, ['commit', '--allow-empty', '-m', 'second'], { GOLDEN_OUTPUT: 'new' });
+    assert.ok(output.includes('staging golden/'), output);
+    assert.equal(git(repo, ['show', 'HEAD:golden/index.html']).trim(), 'new');
+    assert.equal(git(repo, ['status', '--porcelain']), '');
+  });
+
+  test('a commit says nothing about golden output that did not change', () => {
+    const repo = createRepo();
+    const output = git(repo, ['commit', '--allow-empty', '-m', 'second']);
+    assert.equal(output.includes('staging golden/'), false, output);
   });
 
   test('a fast-forward pull prints coverage once', () => {

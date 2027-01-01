@@ -28,7 +28,7 @@ My personal website, built as a custom static site generator.
 - `dist/`: Output directory for non-public deployment artifacts (such as `dist/redirects.json`, compiled from `redirects.txt`).
 - `golden/`: The output directory for the unoptimized golden build (skips gzip/hashing).
 - `.githooks/`: Committed git hooks (activated automatically by `npm install`), including:
-  - `pre-commit`: blocks the commit unless `npm run lint`, `npm run build` and the tests pass, then prints test coverage. It checks the working tree, including unstaged changes, and rebuilds `package/`.
+  - `pre-commit`: blocks the commit unless `npm run lint`, `npm run build`, `npm run build:golden` and the tests pass, stages any `golden/` changes, then prints test coverage. It checks the working tree, including unstaged changes, and rebuilds `package/`.
   - `post-merge`: auto-converts incoming legacy JavaScript from older branches into TypeScript, and prints test coverage after a pull.
   - `post-rewrite`: prints test coverage after a pull that rebased local commits.
 

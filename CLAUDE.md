@@ -119,8 +119,9 @@ The binder reports both values on load as well as on `input`, because browsers r
 ├── tsconfig.json               # Node + test TypeScript config (strict, erasableSyntaxOnly)
 ├── tsconfig.browser.json       # Browser TypeScript config for src/ts/
 ├── eslint.config.mjs           # ESLint 10 + typescript-eslint flat config
-├── .githooks/                  # pre-commit (lint, build, tests, coverage); post-merge (legacy .js conversion,
-│                               #   coverage after a pull); post-rewrite (coverage after a rebasing pull)
+├── .githooks/                  # pre-commit (lint, build, golden build + staging golden/, tests, coverage);
+│                               #   post-merge (legacy .js conversion, coverage after a pull);
+│                               #   post-rewrite (coverage after a rebasing pull)
 │
 ├── AGENTS.md                   # Rules for every AI agent (imported above)
 ├── bin/coverage-reporter.ts    # Prints repo-wide line coverage (`npm run test:coverage`)
