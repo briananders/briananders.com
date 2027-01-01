@@ -1,4 +1,8 @@
 const ready = require('../_modules/document-ready.ts');
+const { resumeAudio, unlockAudio } = require('../_modules/audio-unlock.ts') as {
+  resumeAudio: (context: AudioContext) => boolean;
+  unlockAudio: (context: AudioContext) => void;
+};
 const { bindPlaybackControls, transpose } = require('../_modules/playback-controls.ts');
 
 let canvasContext!: CanvasRenderingContext2D;
@@ -295,6 +299,11 @@ function createCircles(): void {
  * @returns {void}
  */
 function ding(position: number): void {
+  // A stopped context would queue tones and play them all at once when it resumes.
+  if (!resumeAudio(audioCtx)) {
+    return;
+  }
+
   const frequency = transpose(tones[position], pitch);
 
   const oscillator = audioCtx.createOscillator();
@@ -345,10 +354,8 @@ function pause(): void {
  * @returns {void}
  */
 function resume(): void {
-  // iOS suspends audio when the page is backgrounded, and rejects while a call holds it.
-  if (audioCtx.state !== 'running') {
-    audioCtx.resume().catch(() => undefined);
-  }
+  // Wake audio inside the press: iOS may have suspended it while paused.
+  resumeAudio(audioCtx);
   pauseButton.textContent = 'Pause';
   draw();
 }
@@ -394,12 +401,8 @@ function setUpEvents(): void {
       return;
     }
     audioCtx = new AudioContextClass();
+    unlockAudio(audioCtx);
     draw();
-    // audioCtx.resume().then(() => {
-    // console.log('Playback resumed successfully');
-    // }).catch(error => {
-    // document.querySelector('debug').innerText += `\n\n${error.toString()}`;
-    // });
 
     playButton.style.display = 'none';
     pauseButton.disabled = false;

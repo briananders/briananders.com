@@ -1,4 +1,7 @@
 const ready = require('../_modules/document-ready.ts');
+const { unlockAudio } = require('../_modules/audio-unlock.ts') as {
+  unlockAudio: (context: AudioContext) => void;
+};
 const windowResize = require('../_modules/window-resize.ts');
 const { bindPlaybackControls, transpose } = require('../_modules/playback-controls.ts');
 
@@ -471,15 +474,7 @@ function startWithAudio(): void {
   // which may never resolve on some iOS versions
   buildAudioGraph();
 
-  // iOS Safari: play a silent buffer to unlock, then resume
-  const unlock = audioCtx.createBuffer(1, 1, audioCtx.sampleRate);
-  const src = audioCtx.createBufferSource();
-  src.buffer = unlock;
-  src.connect(audioCtx.destination);
-  src.start(0);
-  if (audioCtx.state !== 'running') {
-    audioCtx.resume();
-  }
+  unlockAudio(audioCtx);
 
   startButton.style.display = 'none';
   startAnimation();

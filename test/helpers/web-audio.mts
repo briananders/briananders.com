@@ -68,8 +68,25 @@ export class RecordingOscillator extends RecordingAudioNode {
   }
 }
 
+/** Buffer source that records what it plays. */
+export class RecordingBufferSource extends RecordingAudioNode {
+  buffer: unknown = null;
+  started = false;
+
+  /** Records that playback began. */
+  start(): void {
+    this.started = true;
+  }
+}
+
 /** Audio context whose clock follows the page's fake clock. */
 export class RecordingAudioContext {
+  state = 'running';
+  sampleRate = 44100;
+  resumes = 0;
+  /** When set, resume() rejects with it, as iOS does while a call holds the audio. */
+  resumeError: Error | null = null;
+  bufferSources: RecordingBufferSource[] = [];
   destination = { name: 'destination' };
   oscillators: RecordingOscillator[] = [];
   gains: RecordingGain[] = [];
@@ -93,21 +110,42 @@ export class RecordingAudioContext {
     return gain;
   }
 
-  /** Resolves at once: the stub is never suspended. */
+  /** Describes a buffer without allocating audio data. */
+  createBuffer(channels: number, length: number, sampleRate: number): object {
+    return { channels, length, sampleRate };
+  }
+
+  /** Creates and remembers a buffer source. */
+  createBufferSource(): RecordingBufferSource {
+    const source = new RecordingBufferSource();
+    this.bufferSources.push(source);
+    return source;
+  }
+
+  /** Counts the request and starts running at once, unless told to fail. */
   resume(): Promise<void> {
+    this.resumes += 1;
+    if (this.resumeError) return Promise.reject(this.resumeError);
+    this.state = 'running';
     return Promise.resolve();
   }
 }
 
 /**
  * Installs the audio stub on a window and returns the list its new contexts are added to.
+ * iOS creates contexts in the 'suspended' state.
  */
-export function installWebAudio(window: DOMWindow, name = 'AudioContext'): RecordingAudioContext[] {
+export function installWebAudio(
+  window: DOMWindow,
+  name = 'AudioContext',
+  initialState = 'running',
+): RecordingAudioContext[] {
   const contexts: RecordingAudioContext[] = [];
   /** Context that registers itself so tests can reach it. */
   class InstalledAudioContext extends RecordingAudioContext {
     constructor() {
       super();
+      this.state = initialState;
       contexts.push(this);
     }
   }

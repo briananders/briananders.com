@@ -84,6 +84,7 @@ function installAudio(window: DOMWindow, name: AudioFeature, options: { panner: 
     resume: () => {
       audio.resumes += 1;
       audio.state = 'running';
+      return Promise.resolve();
     },
     createBuffer: (channels: number, length: number) => {
       const data = Array.from({ length: channels }, () => new Float32Array(length));
