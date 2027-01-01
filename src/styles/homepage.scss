@@ -1,7 +1,7 @@
 @use 'system/utilities' as *;
 @use "./modules/contributions" as *;
 @use "modules/posts-list" as *;
-@use "posts/last-fm" as *;
+@use "modules/last-fm-module" as *;
 
 main.home {
 
@@ -84,6 +84,17 @@ main.home {
       @include readingWidth;
       justify-content: flex-start;
       margin-bottom: space(2);
+    }
+
+    .index-music__links {
+      @include readingWidth;
+      gap: space(2) space(4);
+
+      .block-link-wrapper {
+        width: auto;
+        max-width: none;
+        margin-bottom: 0;
+      }
     }
   }
 }

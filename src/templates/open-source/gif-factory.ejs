@@ -1,0 +1,77 @@
+---
+title: "GIF Factory"
+altTitle: "GIF Factory"
+description: "A native macOS 14+ SwiftUI app for making GIFs from photos or video with interactive cropping, live size estimates, and on-device subtitles."
+metaDescription: "Native macOS SwiftUI app for creating GIFs from photos or videos with cropping, size estimates, and on-device subtitles."
+date: 2026-12-03
+priority: 0.8
+pageClasses:
+  - 'open-source'
+  - 'project'
+projectOrder: 2
+projectCategory: "Native macOS App"
+projectTagline: "Turn photo sequences or video clips into crisp, captioned GIFs on macOS using pure Apple frameworks — zero third-party dependencies and zero uploads."
+projectSummary: "Native macOS 14+ SwiftUI app for building GIFs from photos or video with linked cropping, color optimization, live file-size estimates, and on-device speech subtitles."
+projectIcon: "/images/open-source/gif-factory.png"
+projectIconAlt: "GIF Factory macOS application icon"
+repoUrl: "https://github.com/briananders/gif-factory"
+repoName: "briananders/gif-factory"
+primaryActions:
+  - label: "View on GitHub"
+    url: "https://github.com/briananders/gif-factory"
+    primary: true
+quickFacts:
+  - label: "Platform"
+    value: "macOS 14+ (Apple silicon & Intel)"
+  - label: "Stack"
+    value: "Swift 6 + SwiftUI (zero dependencies)"
+  - label: "Frameworks"
+    value: "Image I/O, AVFoundation, Speech"
+  - label: "Repository"
+    value: "briananders/gif-factory"
+    url: "https://github.com/briananders/gif-factory"
+features:
+  - title: "Photos or video in one workflow"
+    description: "Import a batch of JPEG, PNG, or HEIC images — reorder, reverse, or drop individual frames — or load any AVFoundation video with trim range and playback speed controls."
+  - title: "Linked dimensions and live crop"
+    description: "Output and crop fields share a unified pixel scale. Drag inside the crop box to reposition, drag corners to resize, and watch the rendered preview update immediately."
+  - title: "Three optimization tiers + size preview"
+    description: "Pick Lossless, Balanced (8 levels per RGB channel), or Smallest (4 levels per RGB channel) with an automatic sampled file-size estimate before you export."
+  - title: "Manual or on-device speech subtitles"
+    description: "Type timed captions yourself or transcribe up to 60 seconds of video audio locally with Apple's on-device Speech Recognition — audio never leaves your Mac."
+  - title: "Frame-accurate playback scrubber"
+    description: "Preview your animation at the exact hundredth-of-a-second GIF delay, toggle Loop Forever, scrub frame by frame, or temporarily hide subtitle overlays without deleting them."
+  - title: "Safe atomic exports"
+    description: "Writes to a temporary file and commits only after encoding succeeds, refuses to overwrite loaded source files, and guards against excessive frame counts or pixel budgets."
+codeExamples:
+  - heading: "Build and launch the macOS app"
+    caption: "Requires Swift 6+ command-line tools on macOS 14+. Builds a universal Apple silicon + Intel app bundle."
+    language: "bash"
+    code: |
+      git clone https://github.com/briananders/gif-factory.git
+      cd gif-factory
+      ./scripts/build-app.sh
+      open 'dist/GIF Factory.app'
+  - heading: "Fast local architecture build & tests"
+    caption: "Build only your Mac's architecture during development or run the full automated check suite."
+    language: "bash"
+    code: |
+      NATIVE_BUILD=1 ./scripts/build-app.sh
+      ./scripts/test.sh
+technicalNotes:
+  - "Uses Apple's Image I/O for orientation-aware image loading and GIF encoding, AVFoundation for video sampling and audio extraction, and Apple Speech for local transcription."
+  - "Supports dimensions from 16 to 2,048 pixels per side, up to 1,800 frames, and up to 200 million total output pixels to keep exports safe and predictable."
+  - "Applies source orientation metadata before sizing and applies relative crops before resizing and subtitle rendering."
+  - "Verified by strict Swift test harnesses, LLVM coverage gates (100% functions, 95%+ lines), and native layout snapshots at 360, 600, 800, 1024, and 1440 points."
+ogImage:
+  selector: 'main'
+  alt: 'GIF Factory project overview: native macOS SwiftUI app for making GIFs from photos or video'
+  position: 'top'
+  width: 1100
+layout: base
+styles:
+  - 'main'
+  - 'open-source/project'
+---
+
+<%- partial('open-source-project', locals); %>
