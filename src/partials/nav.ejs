@@ -1,17 +1,49 @@
-<nav class="nav main" aria-label="Main navigation">
-  <div class="content">
-    <%- link(locals.name, { class: "brand", href: "/", title: locals.name, }) %>
-    <button id="activate-menu" class="menu link" aria-expanded="false" aria-controls="mobile-nav-tray">
+<%
+  const inlineSVGs = locals.inlineSVGs || false;
+%>
+
+<div id="nav-overlay"></div>
+<div class="sticky-container">
+  <nav class="nav main sticky-stacky" role="navigation" aria-label="Main navigation">
+    <div class="content">
+    <% if (inlineSVGs) { %>
+      <%- link(getFileContents('/images/logo.svg'), {
+        href: '/',
+        class: 'brand',
+        'aria-label': 'Brian Anders home page',
+      }); %>
+    <% } else { %>
+      <%- link(img({
+        src: '/images/logo.svg',
+        alt: 'Brian Anders logo',
+        width: '200',
+        height: '68',
+      }), {
+        href: '/',
+        class: 'brand',
+        'aria-label': 'Brian Anders home page',
+      }); %>
+    <% } %>
+    <button id="activate-menu" class="menu button-link" aria-expanded="false" aria-controls="nav-tray">
       Menu
     </button>
-    <div class="mobile-nav-tray" id="mobile-nav-tray" aria-hidden="true" role="menu" style="display: none;">
-      <%- link('Home', { href: '/', role: 'menuitem', }) %>
+    <div aria-hidden="true" role="menu" id="nav-tray">
+      <span id="top-triangle"></span>
+      <%- link('Main', {
+        href: '/',
+        class: 'block-link',
+        role: 'menuitem',
+      }); %>
       <%
         let basePages = getChildPages('');
         basePages.forEach(({ url, data }) => {
       %>
-        <%- link(page.data.title, { href: `/${page.url}`, role: 'menuitem', }) %>
-      <% } %>
+        <%- link(data.title, {
+          href: `/${url}`,
+          class: 'block-link',
+          role: 'menuitem',
+        }); %>
+      <% }); %>
     </div>
   </nav>
 </div>

@@ -1,5 +1,6 @@
 ---
 title: "Home"
+metaTitle: "Brian Anders | Engineering Manager, YouTuber, Podcaster, Musician"
 description: "Brian Anders is an Engineering Manager in the tech industry. I'm also a YouTuber, Podcaster, and
 Musician."
 priority: 1.0
@@ -7,6 +8,11 @@ homepage: true
 pageClasses:
 - 'main'
 - 'home'
+ogImage:
+  selector: '.hero'
+  alt: 'The briananders.com homepage: “Hi, I''m Brian Anders.” Engineer, YouTuber, podcaster, musician.'
+  position: 'left'
+  width: 1100
 layout: base
 styles:
 - 'main'
@@ -18,13 +24,33 @@ scripts:
 <%- partial('head/styles', { ...locals, path: 'homepage', inlineStyles: true }) %>
 
 
+<section class="hero">
+  <div class="content">
+    <p class="overline text-primary">Engineer · YouTuber · Podcaster · Musician</p>
+    <h1 class="hero__title">Hi, I'm <em>Brian Anders</em>.</h1>
+    <p class="hero__lede">
+      I'm an engineering manager in the tech industry. In my off-hours I make
+      drum covers, host a Batman-history podcast, and cook up small code
+      experiments — most of which live somewhere on this site.
+    </p>
+    <div class="hero__cta cluster">
+      <%- link('About me', { href: '/about/', class: 'button button-link primary' }); %>
+      <%- link('Recent posts', { href: '#recent-posts', class: 'button button-link' }); %>
+    </div>
+  </div>
+</section>
+
+
 <section class="contributions">
+  <div class="content">
+    <h2 class="h5 overline">What I make</h2>
+  </div>
   <div class="content deck">
     <%
       const model = [
         {
           heading: "Bat Lessons",
-          image: "/images/about/contributions/batlessons.webp",
+          image: "/images/about/contributions/batlessons.jpg",
           copyBlock: `Batman history, presented by ${inlineLink('Alex Cash', { href: 'https://alex.cash', external: true })} and myself.`,
           links: [
             {
@@ -53,7 +79,7 @@ scripts:
       ]
       model.forEach(({ copyBlock, image, heading, links }) => {
     %>
-    <%- partial('contributions-card', Object.assign(locals, { copyBlock, image, heading, links })); %>
+    <%- partial('contributions-card', Object.assign(locals, { copyBlock, image, heading, links, lazyLoadTheThumbnail: false })); %>
     <% }); %>
   </div>
   <div class="content">
@@ -64,11 +90,11 @@ scripts:
 </section>
 
 
-  <section class="posts">
+  <section class="posts" id="recent-posts">
     <div class="content">
       <header>
         <h2>
-          <%- noWidows(`Recent posts`); %>
+          Recent posts
         </h2>
       </header>
       <%- partial('posts-list', Object.assign(locals, { postCount: 6 })); %>
@@ -81,14 +107,18 @@ scripts:
     <div class="content">
       <header>
         <h2>
-          <%- noWidows(`Music that I have been listening to`); %>
+          Music that I have been listening to
         </h2>
       </header>
-      <div class="last-fm-module p" data-type="albums" src="/images/posts/last-fm/default.webp">
+      <div class="last-fm-module p" data-type="albums" src="/images/posts/last-fm/default">
         <% for (let i=0; i < 4; i++) { %>
           <%- defaultLastFMModule(); %>
         <% } %>
       </div>
-      <%- blockLink('More music details', { href: '/posts/last-fm/' }); %>
+      <div class="cluster index-music__links">
+        <%- blockLink('Listening history', { href: '/music/listening-history/' }); %>
+        <%- blockLink('Music news', { href: '/music/music-news/' }); %>
+        <%- blockLink('All music', { href: '/music/' }); %>
+      </div>
     </div>
   </section>

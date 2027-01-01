@@ -1,0 +1,11 @@
+// -----------------------------------------------------------------------------
+// Album listing component styles.
+// Inherits the common listing card layout and applies album title typography.
+// -----------------------------------------------------------------------------
+
+@use "system/utilities" as *;
+@use "listing";
+
+slot {
+  @include type--bold-sans-serif;
+}

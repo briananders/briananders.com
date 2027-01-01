@@ -1,12 +1,11 @@
 @use "system/utilities" as *;
 @use "modules/sticky-stacky" as *;
 
-$nav-height: space(12);
-
-html {
-  --nav-height: #{$nav-height};
-  --window-height: calc(100vh - #{$nav-height});
-}
+// -----------------------------------------------------------------------------
+// Site navigation.
+// Sticky, frosted, with the orange gradient underline that ties it back to the
+// footer.
+// -----------------------------------------------------------------------------
 
 #nav-overlay {
   width: 100%;
@@ -15,10 +14,15 @@ html {
   position: fixed;
   left: 0;
   top: 0;
+  // Must sit BELOW .sticky-container (z-index: 998) so the nav bar and its
+  // tray — which live inside sticky-container — paint on top. If this
+  // outranks 998, the scrim covers the menu and eats every click.
+  z-index: 900;
+  background-color: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
 
-  &.visible {
-    display: block;
-  }
+  &.visible { display: block; }
 }
 
 nav.main {
@@ -29,205 +33,113 @@ nav.main {
   width: 100%;
   position: relative;
   @include palette--header;
+  border-bottom: 1px solid var(--color-divider);
 
-  &.shadow {
-    box-shadow: 0 0 $s2 $primary-text-color;
+  * { position: relative; z-index: 1; }
+
+  &::after {
+    content: '';
+    width: 100%;
+    height: 2px;
+    display: block;
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    @include orange-gradient;
+    opacity: 0.85;
   }
 
   a,
   a:visited,
-  button {
-    outline: none;
-    padding: 0;
-  }
+  button { padding: 0; }
 
+  .grid-container,
   .content,
   .container {
     overflow: visible;
     align-items: center;
     display: flex;
     justify-content: space-between;
-    min-height: $nav-height;
-
-    &::after {
-      display: block;
-      content: "";
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 100%;
-      width: 100vw;
-    }
+    min-height: var(--nav-height);
   }
 
   .menu {
-    display: block;
+    @include type--regular-sans-serif;
+    font-weight: var(--fw-medium);
+    padding: space(1) space(2);
+    cursor: pointer;
+    color: var(--color-text);
     background-color: transparent;
-    color: var(--primary-color-text, #{$primary-color-text});
-    font-weight: $bold;
-    padding: 4px 8px;
-    border: none;
-    border-radius: 0;
-    font-family: $sans-serif;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    transition: background-color var(--dur-2), border-color var(--dur-2);
 
-    &:hover {
-      color: $primary-text-color;
-      background-color: $google-white;
+    &:hover { background-color: var(--color-surface-2); border-color: var(--color-border-strong); }
 
-      @include dark-mode {
-        background-color: $primary-text-color;
-        color: $google-white;
-      }
-    }
-    &:focus {
-      text-decoration: underline;
-    }
-
-    &[aria-expanded="true"] {
-      box-shadow: 0 0 0 1px $google-white;
-    }
-
-    &::before {
-      content: unset;
-    }
+    @include link-focus;
   }
 
   #activate-menu {
-    border-width: 0px;
-    border-color: rgba(0, 0, 0, 0);
-    border-image: none;
-    border-style: none;
-    background-color: rgba(50, 50, 50, 1);
+    background-color: transparent;
   }
 
   #nav-tray {
     z-index: 0;
     position: absolute;
-    transition-property: transform;
-    top: $s11 + 1;
-    right: $s8;
+    top: calc(100% + #{space(1)});
+    transform-origin: calc(100% - #{space(2) + 20px}) -#{space(2)};
+    transform: scale(0.94);
+    opacity: 0;
+    pointer-events: none;
     display: grid;
-    align-items: center;
-    transition-duration: $transition-speed;
-    transition-timing-function: ease;
-    transform: scale(0) rotateX(90deg);
-    padding: 0;
-    transform-origin: 80% 0%;
+    gap: space(1);
+    right: space(2);
+    min-width: 220px;
+    transition-property: transform, opacity;
+    background-color: var(--color-surface-1);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--elev-3);
+    padding: space(1);
 
-    background-color: $google-white;
-    color: $primary-text-color;
-    box-shadow: 0 0 0 1px $google-white;
-
-
-    @include dark-mode {
-      background-color: $primary-text-color;
-      color: $primary-color-text;
-      box-shadow: 0 0 0 1px $primary-text-color;
+    &.slide-in {
+      transform: scale(1);
+      opacity: 1;
+      pointer-events: auto;
     }
 
-    &[aria-hidden="false"] {
-      transform: scale(1) rotateX(0deg);
+    @include mq($medium) { right: space(4); }
+
+    .block-link {
+      display: flex;
+      padding: space(1) space(2);
+      margin-left: 0;
+      color: var(--color-text);
+
+      &:hover { background-color: var(--color-surface-2); }
     }
   }
 
-  [role="menuitem"] {
+  // Kill the legacy triangle indicator — the new tray is a clean popover.
+  #top-triangle { display: none; }
+
+  .brand {
+    width: auto;
+    max-width: css-min(calc(100% - #{80px + space(2)}), 200px);
     display: flex;
+    justify-content: flex-start;
     align-items: center;
-    justify-content: flex-end;
-    height: $s9;
-    padding: 0 $s4;
-    transition: filter .3s ease;
-    font-family: $sans-serif;
-    color: $primary-color-text;
-    background-color: var(--primary-color-dark, #{$primary-color-dark});
+    border: none;
+    padding: space(1) space(1);
+    border-radius: var(--radius-sm);
 
-    &:hover {
-      background-color: $google-white;
-      color: $primary-text-color;
-      box-shadow: inset 0 0 0 1px var(--primary-color, #{$primary-color});
-
-      @include dark-mode {
-        background-color: $primary-text-color;
-        color: $google-white;
-        box-shadow: inset 0 0 0 1px var(--primary-color-dark, #{$primary-color-dark});
-      }
-    }
-
-    &:focus {
-      text-decoration: underline;
-    }
-
-  .menu,
-  [role="menuitem"] {
-    &::before,
-    &::after {
-      display: none;
-    }
-  }
-
-
-  a.brand {
-    text-decoration: none;
-    display: inline-block;
-    color: $primary-color-text;
-    position: relative;
-    background: transparent;
-    margin: 0;
-
-    &,
-    &::before,
-    &::after {
-      font-family: $sans-serif;
-      font-weight: $regular;
-      @include font-size(7);
-    }
-
-    &::before {
-      content: attr(title);
-      z-index: 1;
-      position: absolute;
-      height: 100%;
+    svg {
       width: 100%;
-      right: 0;
-      left: 0;
-      top: 0;
-      bottom: 0;
-      background-color: $primary-color-text;
-      color: $primary-text-color;
-      transition: clip-path 1s ease;
-      clip-path: circle(0px at 0%);
+      height: auto;
+      max-height: 32px;
+      color: var(--color-text);
     }
 
-    &::after {
-      content: attr(title);
-      z-index: 2;
-      position: absolute;
-      height: 100%;
-      width: 100%;
-      right: 0;
-      left: 0;
-      top: 0;
-      bottom: 0;
-      background-color: $primary-text-color;
-      color: $primary-color-text;
-      transition: clip-path 1s ease;
-      clip-path: circle(0px at 100%);
-    }
-
-    &:hover {
-      &::before {
-        clip-path: circle(400px at 0%);
-      }
-      &::after {
-        clip-path: circle(400px at 100%);
-      }
-    }
-    &:focus {
-      text-decoration: underline;
-    }
-
-    @include mq-max(375px) {
-      @include font-size(5);
-    }
+    @include link-focus;
   }
 }

@@ -1,4 +1,4 @@
-@import "lib/base-styles";
+@use "system/utilities" as *;
 
 .headphones.index {
 
@@ -11,23 +11,23 @@
     select {
       flex-grow: 1;
     }
-    @include mq($tablet) {
-      margin-bottom: $s3;
+    @include mq($medium) {
+      margin-bottom: space(3);
     }
-    @include mq-max($tablet - 1px) {
+    @include mq-max($medium) {
       .name,
       .ear-fit,
       .connection {
         display: grid;
-        grid-template-columns: 130px 1fr;
-        margin-bottom: $s3;
+        grid-template-columns: 8rem 1fr;
+        margin-bottom: space(3);
       }
     }
   }
 
   .table {
     display: grid;
-    gap: $s3;
+    gap: space(3);
     grid-auto-flow: row;
     grid-auto-columns: max-content;
     justify-content: center;
@@ -36,35 +36,29 @@
 
   .row {
     display: grid;
-    column-gap: $s2;
+    column-gap: space(2);
 
-    @include mq-max($tablet - 1px) {
+    @include mq-max($medium) {
       &.header {
         display: none;
       }
     }
-    @include mq($tablet) {
+    @include mq($medium) {
       grid-template-columns: repeat(4, 1fr);
 
       &.header {
-        background-color: var(--primary-color-light, #{$primary-color-light});
-        color: $primary-text-color;
-        font-family: $sans-serif;
-
-        @include dark-mode {
-          background-color: transparent;
-          color: $primary-color-text;
-        }
+        @include type--regular-sans-serif;
+        color: var(--color-text);
       }
 
       .name {
         grid-column: 2 span;
-        padding-left: $s1;
+        padding-left: space(1);
       }
     }
   }
 
-  @include mq($tablet) {
+  @include mq($medium) {
     .name,
     .ear-fit,
     .connection {
