@@ -6,6 +6,13 @@ date: 2022-06-23
 priority: 0.8
 pageClasses:
 - 'posts moire-patterns'
+metaDescription: 'Black and white moiré patterns: rotate one field of parallel lines over another and watch new patterns appear. Adjust thickness and rotation.'
+ogImage:
+  selector: '#canvas'
+  alt: 'Two fields of black and white lines overlapping into a moiré pattern'
+  wait: 3000
+  actions:
+    - click: '#play-pause'
 layout: base
 styles:
 - 'main'
@@ -32,10 +39,7 @@ scripts:
     <input id="thickness" type="range" min="1" max="5" step="1" value="1" />
   </div>
   <div class="form">
-    <button id="play-pause">
-      <%- img({ src: '/images/icons/play.svg' , classes: ['play'] }); %>
-        <%- img({ src: '/images/icons/pause.svg' , classes: ['pause'] }); %>
-    </button>
+    <button id="play-pause" class="button play-pause play" type="button" aria-label="Play/pause rotation"></button>
     Rotation: <span id="rotation-value">0.0</span>
     <input id="rotation" type="range" min="0" max="90" step="0.1" value="0" />
   </div>

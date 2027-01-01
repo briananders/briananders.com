@@ -1,0 +1,82 @@
+name: Golden Build
+
+on:
+  push:
+    branches:
+      - main
+      - staging
+  # sync-staging.yml pushes with GITHUB_TOKEN, and GitHub starts no `push`
+  # workflows for those commits, so its merges into staging are caught here.
+  workflow_run:
+    workflows:
+      - Sync Main to Staging
+    types:
+      - completed
+
+env:
+  BRANCH: ${{ github.event_name == 'workflow_run' && 'staging' || github.ref_name }}
+
+permissions:
+  contents: write
+
+# One run per branch at a time. The `env` context isn't available here, so this repeats BRANCH.
+concurrency:
+  group: golden-build-${{ github.event_name == 'workflow_run' && 'staging' || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  golden-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.BRANCH }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: ".nvmrc"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build golden
+        run: npm run build:golden
+
+      - name: Configure Git
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+
+      # Golden builds pin the build ID and build time (build/constants/golden-build.ts),
+      # so any difference here is a real change. Committing runs the pre-commit
+      # hook, so output that fails lint, build or tests is never pushed. The push
+      # uses GITHUB_TOKEN, which starts no workflows, so this can't loop.
+      - name: Commit golden build
+        env:
+          # Runners ship nvm without the .nvmrc version, which the hook treats as
+          # an error. With no nvm to find, it uses the Node from setup-node.
+          NVM_DIR: ${{ runner.temp }}/no-nvm
+        run: |
+          git add -A -- golden
+          if git diff --cached --quiet -- golden; then
+            echo "The golden build is up to date."
+            exit 0
+          fi
+
+          built_from=$(git rev-parse HEAD)
+          git diff --cached --stat -- golden
+          git commit -m "Update golden build"
+          if git push origin "HEAD:refs/heads/${BRANCH}"; then
+            exit 0
+          fi
+
+          # A newer commit gets its own run, so leave the golden build to that one.
+          git fetch origin "${BRANCH}"
+          if [ "$(git rev-parse FETCH_HEAD)" != "$built_from" ]; then
+            echo "::notice::${BRANCH} moved during the build; the newer commit's run will update golden/."
+            exit 0
+          fi
+          exit 1

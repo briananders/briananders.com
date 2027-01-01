@@ -3,17 +3,16 @@ title: "Shows"
 description: "I like watching TV shows"
 date: 2022-03-19
 priority: 0.8
+robots: false
 pageClasses:
   - 'recommendations shows'
 layout: base
 styles:
   - 'main'
   - 'recommendations/shows'
-scripts:
-  - 'recommendations/shows'
 ---
 
-<%- externalLink("My IMDb profile", { href: locals.imdb }); %>
+<%- inlineLink("My IMDb profile", { href: locals.imdb }); %>
 
 Split by genre
 

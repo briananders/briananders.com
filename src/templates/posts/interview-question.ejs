@@ -6,6 +6,11 @@ priority: 0.8
 pageClasses:
   - 'posts'
   - 'interview-question'
+ogImage:
+  selector: 'picture:has(img[src*=''ios7-on-iphone4''])'
+  alt: 'The iOS 7 home screen on an iPhone 4, the layout candidates rebuild in CSS'
+  fit: 'contain'
+  padding: 0
 layout: base
 styles:
   - 'main'
@@ -25,7 +30,7 @@ styles:
     </p>
     <%- lazyImage({
       classes: ['block-center', 'block', 'p'],
-      src: "/images/posts/interview-question/ios7-on-iphone4.webp",
+      src: "/images/posts/interview-question/ios7-on-iphone4.jpg",
       alt: "Screen capture of iPhone 4 with iOS 7 installed"
     }); %>
     <p>
@@ -111,7 +116,7 @@ styles:
       <h2>The Reveal</h2>
     </header>
     <p>
-      I don't really care if they finish completely, but would like for them to get a certain amount of the way through the exercise. I usually finish the challenge for them, and explain how the different pieces of the solution work, pointing out where they were close, and why it was not technically correct.
+      I don’t really care if they finish completely, but I would like for them to get a certain amount of the way through the exercise. I usually finish the challenge for them, and explain how the different pieces of the solution work, pointing out where they were close, and why it was not technically correct.
     </p>
     <p>
       I have had people argue with me. "[Their] solution was correct, and it would have worked fine!" I once spent 20 minutes after the interview had ended explaining to a person why their solution would have been mathematically incorrect, causing the layout to be a few fractions of a pixel out of alignment. They eventually understood the DOM parent/child relationship that was causing the % math to deteriorate. That was an attitude I wasn’t pleased with.
@@ -123,7 +128,7 @@ styles:
       And I have had people say, "That was totally fascinating. I didn’t know about [thing], and I will never forget it now!" This is the best attitude, obviously. I am happy to see their excitement at learning; and their lack of ego, which allows for them to learn without resenting me.
     </p>
     <p>
-      As a testament to my claim that "I don't really care if they finish completely", most of the people on my team right now have had this interview question, and none of them finished without help. The guy that did solve it was hired, but has since moved on to other teams.
+      As a testament to my claim that "I don’t really care if they finish completely", most of the people on my team right now have had this interview question, and none of them finished without help. The person that did solve it was hired, but has since moved on to other teams.
     </p>
   </div>
 </section>
@@ -423,5 +428,4 @@ app {
     </p>
   </div>
 </section>
-
 

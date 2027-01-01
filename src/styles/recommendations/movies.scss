@@ -1,3 +1,2 @@
-@import "system/utilities";
-@import "./all.scss";
-
+@use "system/utilities" as *;
+@use "./all";

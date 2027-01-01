@@ -1,0 +1,222 @@
+<%
+  const projectCategory = locals.projectCategory || 'Open Source';
+  const projectTagline = locals.projectTagline || locals.description || '';
+  const projectIcon = locals.projectIcon || '';
+  const projectIconAlt = locals.projectIconAlt || `${locals.title} icon`;
+  const repoUrl = locals.repoUrl || '';
+  const repoName = locals.repoName || '';
+  const primaryActions = Array.isArray(locals.primaryActions) ? locals.primaryActions : [];
+  const quickFacts = Array.isArray(locals.quickFacts) ? locals.quickFacts : [];
+  const features = Array.isArray(locals.features) ? locals.features : [];
+  const codeExamples = Array.isArray(locals.codeExamples) ? locals.codeExamples : [];
+  const comparisonTable = locals.comparisonTable || null;
+  const technicalNotes = Array.isArray(locals.technicalNotes) ? locals.technicalNotes : [];
+  const screenshot = locals.screenshot || null;
+  const adjacent = getAdjacentOpenSourceProjects(locals.path);
+
+  /**
+   * Formats inline backtick segments in front-matter text into `<code>` tags
+   * while keeping all other text HTML-escaped.
+   *
+   * @param rawText - Source string that may include backtick code spans.
+   * @returns Safe HTML string with inline code formatting.
+   */
+  function formatInlineCode(rawText) {
+    const escaped = String(rawText)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+    return escaped.replace(/`([^`]+)`/g, '<code>$1</code>');
+  }
+%>
+
+<section class="os-back-nav">
+  <div class="content">
+    <nav aria-label="Open source section">
+      <%- link('&larr; Back to Open Source', { href: '/open-source/', class: 'block-link' }); %>
+    </nav>
+  </div>
+</section>
+
+<section class="os-hero-section">
+  <div class="content">
+    <div class="os-hero card">
+      <div class="os-hero__top">
+        <% if (projectIcon) { %>
+          <div class="os-hero__icon">
+            <%- lazyImage({ src: projectIcon, alt: projectIconAlt, lazy: false }); %>
+          </div>
+        <% } %>
+
+        <div class="os-hero__intro">
+          <p class="overline text-primary os-hero__overline"><%= projectCategory %></p>
+          <p class="os-hero__tagline"><%= projectTagline %></p>
+
+          <% if (primaryActions.length > 0) { %>
+            <div class="os-hero__actions">
+              <% primaryActions.forEach((action) => {
+                let btnClasses = 'button button-link';
+                if (action.primary) {
+                  btnClasses = 'button button-link primary';
+                }
+              %>
+                <%- link(action.label, {
+                  href: action.url,
+                  class: btnClasses,
+                  external: true,
+                }); %>
+              <% }); %>
+            </div>
+          <% } %>
+        </div>
+      </div>
+
+      <% if (quickFacts.length > 0) { %>
+        <dl class="os-facts">
+          <% quickFacts.forEach((fact) => { %>
+            <div class="os-facts__item">
+              <dt><%= fact.label %></dt>
+              <dd>
+                <% if (fact.url) { %>
+                  <%- inlineLink(fact.value, { href: fact.url, external: true }); %>
+                <% } else { %>
+                  <%= fact.value %>
+                <% } %>
+              </dd>
+            </div>
+          <% }); %>
+        </dl>
+      <% } %>
+    </div>
+  </div>
+</section>
+
+<% if (screenshot && screenshot.src) { %>
+  <section class="os-screenshot-section" aria-labelledby="os-preview-heading">
+    <div class="content">
+      <h2 id="os-preview-heading" class="os-section-heading">In action</h2>
+      <figure class="os-screenshot card">
+        <%- lazyImage({ src: screenshot.src, alt: screenshot.alt, lazy: true }); %>
+        <% if (screenshot.caption) { %>
+          <figcaption><%= screenshot.caption %></figcaption>
+        <% } %>
+      </figure>
+    </div>
+  </section>
+<% } %>
+
+<% if (features.length > 0) { %>
+  <section class="os-features-section" aria-labelledby="os-features-heading">
+    <div class="content">
+      <h2 id="os-features-heading" class="os-section-heading">What it does</h2>
+      <ul class="os-features-grid" role="list">
+        <% features.forEach((feature) => { %>
+          <li class="os-features-grid__item">
+            <article class="card os-feature-card">
+              <h3><%= feature.title %></h3>
+              <p><%- formatInlineCode(feature.description) %></p>
+            </article>
+          </li>
+        <% }); %>
+      </ul>
+    </div>
+  </section>
+<% } %>
+
+<% if (comparisonTable && Array.isArray(comparisonTable.rows) && comparisonTable.rows.length > 0) { %>
+  <section class="os-table-section" aria-labelledby="os-table-heading">
+    <div class="content">
+      <h2 id="os-table-heading" class="os-section-heading"><%= comparisonTable.heading %></h2>
+      <div class="os-table-wrap card">
+        <table class="os-table">
+          <caption><%= comparisonTable.caption %></caption>
+          <thead>
+            <tr>
+              <% comparisonTable.columns.forEach((column) => { %>
+                <th scope="col"><%= column %></th>
+              <% }); %>
+            </tr>
+          </thead>
+          <tbody>
+            <% comparisonTable.rows.forEach((row) => { %>
+              <tr>
+                <% row.forEach((cell) => { %>
+                  <td><%- formatInlineCode(cell) %></td>
+                <% }); %>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+<% } %>
+
+<% if (codeExamples.length > 0) { %>
+  <section class="os-code-section" aria-labelledby="os-quickstart-heading">
+    <div class="content">
+      <h2 id="os-quickstart-heading" class="os-section-heading">Quick start</h2>
+      <div class="os-code-stack">
+        <% codeExamples.forEach((example, index) => {
+          const captionId = `os-code-caption-${index}`;
+          const highlightedBlock = code(example.code.trim(), { language: example.language || 'bash' });
+          const innerCodeMatch = highlightedBlock.match(/<code>([\s\S]*?)<\/code>/);
+          let renderedCodeHtml = example.code.trim();
+          if (innerCodeMatch) {
+            renderedCodeHtml = innerCodeMatch[1];
+          }
+        %>
+          <figure class="os-code-figure card">
+            <figcaption id="<%= captionId %>" class="os-code-figure__caption">
+              <h3><%= example.heading %></h3>
+              <% if (example.caption) { %>
+                <p><%- formatInlineCode(example.caption) %></p>
+              <% } %>
+            </figcaption>
+            <pre class="os-code-figure__pre" role="region" aria-labelledby="<%= captionId %>" tabindex="0"><code><%- renderedCodeHtml %></code></pre>
+          </figure>
+        <% }); %>
+      </div>
+    </div>
+  </section>
+<% } %>
+
+<% if (technicalNotes.length > 0) { %>
+  <section class="os-notes-section" aria-labelledby="os-notes-heading">
+    <div class="content">
+      <h2 id="os-notes-heading" class="os-section-heading">Built for reliability</h2>
+      <div class="os-notes-card card">
+        <ul class="os-notes-list">
+          <% technicalNotes.forEach((note) => { %>
+            <li><%- formatInlineCode(note) %></li>
+          <% }); %>
+        </ul>
+      </div>
+    </div>
+  </section>
+<% } %>
+
+<% if (adjacent.previous || adjacent.next) { %>
+  <section class="os-pager-section">
+    <div class="content">
+      <nav class="os-pager" aria-label="Adjacent open source projects">
+        <% if (adjacent.previous) { %>
+          <a href="/<%= adjacent.previous.url %>" class="card card-link os-pager__link">
+            <span class="os-pager__dir">&larr; Previous project</span>
+            <span class="os-pager__name"><%= adjacent.previous.data.title %></span>
+          </a>
+        <% } else { %>
+          <div></div>
+        <% } %>
+
+        <% if (adjacent.next) { %>
+          <a href="/<%= adjacent.next.url %>" class="card card-link os-pager__link os-pager__link--next">
+            <span class="os-pager__dir">Next project &rarr;</span>
+            <span class="os-pager__name"><%= adjacent.next.data.title %></span>
+          </a>
+        <% } %>
+      </nav>
+    </div>
+  </section>
+<% } %>

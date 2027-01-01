@@ -3,17 +3,16 @@ title: "Music"
 description: "I like music"
 date: 2022-03-19
 priority: 0.8
+robots: false
 pageClasses:
   - 'recommendations music'
 layout: base
 styles:
   - 'main'
   - 'recommendations/music'
-scripts:
-  - 'recommendations/music'
 ---
 
-<p><%- externalLink("My Last.FM profile", { href: locals.lastfm }); %></p>
+<p><%- inlineLink("My Last.FM profile", { href: locals.lastfm }); %></p>
 
 Split by Genres
 
@@ -22,4 +21,3 @@ Some artists are great
 
 List albums
 Some albums are great, and the artists aren't that great.
-

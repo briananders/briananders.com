@@ -1,76 +1,87 @@
 @use "system/utilities" as *;
 
-#board {
-  display: grid;
-  grid-template-columns: repeat(var(--size), 1fr);
+.langtons-ant {
+  #controls {
+    align-items: flex-end;
+    gap: var(--space-4);
 
-  width: css-min(100vh, 100vw, var(--window-height));
-  height: css-min(100vh, 100vw, var(--window-height));
-  @include border--light;
-
-  div {
-    border-radius: 100%;
-
-    background-size: cover;
-    background-repeat: no-repeat;
-    background-position: center;
-
-    &[data-value="ant"] {
-      background-color: $palette--primary-white;
-    }
-
-    &[data-value="anteater"] {
-      background-color: $palette--primary-color-dark;
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+      margin-bottom: 0;
     }
   }
-}
 
-.overlay-container {
-  height: 0;
-  width: 100%;
-}
+  #rule {
+    // Fits the longest rule, 12 letters.
+    width: 12rem;
+    font-family: var(--font-mono);
+    text-transform: uppercase;
 
-.overlay {
-  background-color: rgba($palette--primary-white, 0.4);
-  width: css-min(100vh, 100vw, var(--window-height));
-  height: css-min(100vh, 100vw, var(--window-height));
-  transform: translateY(-100%);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  clip-path: circle(100% at center);
-
-  transition: clip-path $transition-speed $transition-timing;
-
-  button {
-    background-color: $palette--primary-color-dark;
+    &[aria-invalid="true"] {
+      border-color: var(--color-danger);
+    }
   }
 
-  &.hidden {
-    clip-path: circle(0% at center);
+  // Keeps the slider still while its label changes length.
+  #speed-value {
+    display: inline-block;
+    min-width: 8rem;
   }
-}
 
-.score-bar {
-  height: 40px;
-  display: flex;
-  @include border--light;
-  margin-bottom: $paragraph-bottom;
-  width: css-min(100vh, 100vw, var(--window-height), 100%);
-  @include left-margins;
-  margin-top: $paragraph-bottom;
+  #rule-error {
+    margin: var(--space-2) 0 0;
 
+    &:empty {
+      display: none;
+    }
+  }
 
-  span {
+  #rule-key {
+    margin: var(--space-4) 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--font-mono);
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+      margin: 0;
+    }
+
+    .swatch {
+      width: var(--space-4);
+      height: var(--space-4);
+      border: thin solid var(--color-border-strong);
+      border-radius: var(--radius-xs);
+      background-color: var(--swatch);
+    }
+  }
+
+  #board {
     display: block;
-    transition: width $transition-speed linear;
+    width: 100%;
+    // Leaves room for the buttons under the board on short screens.
+    max-width: min(var(--max-8-columns), 80vh);
+    aspect-ratio: 1;
+    border: thin solid var(--color-border);
+    border-radius: var(--radius-xs);
+    cursor: crosshair;
+  }
 
-    &#ants-bar {
-      background-color: $palette--primary-white;
-    }
+  #rule-examples strong {
+    font-family: var(--font-mono);
+    font-weight: bold;
+  }
 
-    &#ant-eaters-bar {
-      background-color: $palette--primary-color-dark;
-    }
+  .toolbar {
+    margin-top: var(--space-4);
+  }
+
+  .counts {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
   }
 }

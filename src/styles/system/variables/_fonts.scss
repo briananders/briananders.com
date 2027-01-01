@@ -1,5 +1,18 @@
-$serif: 'Source Serif Pro', serif;
+// -----------------------------------------------------------------------------
+// Font stacks + weights.
+// Roboto drives UI + headings, Source Serif Pro drives long-form reading,
+// JetBrains Mono drives code.
+// -----------------------------------------------------------------------------
+$serif:      'Source Serif Pro', serif;
 $sans-serif: 'Roboto', sans-serif;
+$mono:       'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-$bold: 500;
-$regular: 300;
+// Font-weight tokens. Named to avoid the pre-refactor `$bold: 500` misnomer,
+// and to sidestep clashes with the viewport tokens ($medium is 600px).
+$regular:      400;
+$fw-medium:    500;
+$semibold:     500;
+$bold:         700;
+
+// Back-compat aliases so any legacy `$bold` / `$regular` call site still works.
+

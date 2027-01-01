@@ -6,6 +6,11 @@ date: 2022-06-26
 priority: 0.8
 pageClasses:
 - 'posts circle-wave-illusion'
+ogImage:
+  selector: '.circle-container'
+  alt: 'A grid of pink and purple circles on yellow that appears to ripple'
+  actions:
+    - click: '#animate-trigger'
 layout: base
 styles:
 - 'main'
@@ -18,10 +23,7 @@ scripts:
   <div class="form">
     <label>
       <span>Animate</span>
-      <button id="animate-trigger">
-        <%- img({ src: '/images/icons/play.svg' , classes: ['play'] }); %>
-          <%- img({ src: '/images/icons/pause.svg' , classes: ['pause'] }); %>
-      </button>
+      <button id="animate-trigger" class="button play-pause play" type="button" aria-label="Play/pause animation"></button>
     </label>
     <label>
       <span>Animation Speed</span>

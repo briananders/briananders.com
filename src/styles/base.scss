@@ -1,6 +1,34 @@
 @use "system/utilities" as *;
 
+// Pulls tokens onto :root and paints the page canvas.
+@use "system/tokens";
+
 html {
-  background-color: $palette--primary-grey;
-  color: $palette--primary-white;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+body > main {
+  flex: 1 0 auto;
+  min-height: 0;
+  width: 100%;
+}
+
+body > .sticky-container,
+body > footer {
+  flex-shrink: 0;
+}
+
+main {
+  background:
+    radial-gradient(1000px 400px at 80% -100px, rgba(249, 115, 22, 0.18), transparent 60%),
+    radial-gradient(600px 300px at 20% -50px, rgba(192, 132, 252, 0.14), transparent 60%);
+  background-attachment: local;
 }

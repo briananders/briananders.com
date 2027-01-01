@@ -3,6 +3,10 @@ title: 'Podcast'
 description: 'I listen to a lot of podcasts'
 date: 2022-03-19
 priority: 0.8
+ogImage:
+  selector: '.section-container'
+  alt: 'Stuff You Should Know, the first podcast on Brian''s list, with its cover art'
+  position: 'top'
 pageClasses:
   - 'recommendations podcasts'
 layout: base
@@ -17,7 +21,7 @@ styles:
     <p>A podcast is an episodic series of digital audio files which a user can subscribe to so that new episodes are automatically downloaded via web syndication to the user's own local computer, mobile application, or portable media player.</p>
     <p>The word arose as a portmanteau of "iPod" (a brand of media player) and "broadcast". Thus, the files distributed are in audio format, but may sometimes include other file formats such as PDF or ePub. Videos which are shared following a podcast model are called video podcasts or vodcasts.</p>
     <cite>
-      <%- externalLink('Wikipedia.org', { href: 'https://en.wikipedia.org/wiki/Podcast' }); %>
+      <%- inlineLink('Wikipedia.org', { href: 'https://en.wikipedia.org/wiki/Podcast' }); %>
     </cite>
   </blockquote>
 
@@ -39,7 +43,7 @@ styles:
         name: 'Reply All',
         imgUrl: '/images/recommendations/podcasts/reply-all.webp',
         url: 'https://gimletmedia.com/reply-all/',
-        description: `A member of the ${externalLink('Gimlet Media', { href: 'https://gimletmedia.com/' })} family of podcasts, Reply All takes a look at all things technology. In actuality, they just cover all things... technology optional. The reporting on this show is fascinating, and they have some of the most interesting stories to share.`,
+        description: `A member of the ${inlineLink('Gimlet Media', { href: 'https://gimletmedia.com/' })} family of podcasts, Reply All takes a look at all things technology. In actuality, they just cover all things... technology optional. The reporting on this show is fascinating, and they have some of the most interesting stories to share.`,
       }, {
         name: 'Radio Lab',
         imgUrl: '/images/recommendations/podcasts/radio-lab.webp',
@@ -112,9 +116,9 @@ styles:
         description: `Josh Clark of Stuff You Should Know presents a 10-episode deep dive that explores the future of humanity, and finds dangers we have never encountered before, lurking just ahead of us in time. And if we humans are alone in the universe, if we don't survive intelligent, life dies out with us too.`,
       }, {
         name: 'Bat Lessons',
-        imgUrl: '/images/experience/contributions/batlessons.webp',
+        imgUrl: '/images/about/contributions/batlessons.webp',
         url: 'https://batlessons.com',
-        description: `My friend ${externalLink('Alex Cash', { href: 'http://alexcash.com' })} and I have started a podcast together about Batman; the context around the development of the character, the history of the character, and the impact that our world had on theirs. Check it out!`,
+        description: `My friend ${inlineLink('Alex Cash', { href: 'http://alexcash.com' })} and I have started a podcast together about Batman; the context around the development of the character, the history of the character, and the impact that our world had on theirs. Check it out!`,
       },
     ];
 
@@ -124,7 +128,7 @@ styles:
       <%- lazyImage({
         src: podcast.imgUrl,
         alt: `${podcast.name} cover art`,
-        classString: 'cover',
+        classes: ['cover'],
         }); %>
       <div class="details">
         <h2 class="h3">
@@ -134,7 +138,7 @@ styles:
           <%- podcast.description %>
         </p>
         <div class="links">
-          <%- externalLink('Podcast site', {
+          <%- inlineLink('Podcast site', {
             href: podcast.url,
           }); %>
         </div>

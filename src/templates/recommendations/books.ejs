@@ -3,17 +3,16 @@ title: "Books"
 description: "I like reading books sometimes"
 date: 2022-03-19
 priority: 0.8
+robots: false
 pageClasses:
   - 'recommendations books'
 layout: base
 styles:
   - 'main'
   - 'recommendations/books'
-scripts:
-  - 'recommendations/books'
 ---
 
-<%- externalLink("My Good Reads profile", { href: locals.goodReads }); %>
+<%- inlineLink("My Good Reads profile", { href: locals.goodReads }); %>
 
 Harry Potter series
 Dan Brown:

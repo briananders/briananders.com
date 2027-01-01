@@ -1,8 +1,13 @@
 ---
 title: "Movies"
 description: "I've been watching movies my whole life. I enjoy them quite a lot. I use IMDb to rate movies, so I use their ten star system. Here is a list of movies that I have rated at ten stars. See my imdb profile for more ratings."
+metaDescription: "Every movie that Brian Anders has rated ten out of ten stars on IMDb, with posters and plot summaries."
 date: 2022-03-19
 priority: 0.8
+ogImage:
+  selector: '.section-container'
+  alt: 'The newest movies Brian has rated ten stars, with their posters and plot summaries'
+  position: 'top'
 pageClasses:
   - 'recommendations movies'
 layout: base
@@ -11,7 +16,7 @@ styles:
   - 'recommendations/movies'
 ---
 
-<p><%- externalLink("My IMDb profile", { href: locals.imdb }); %></p>
+<p><%- inlineLink("My IMDb profile", { href: locals.imdb }); %></p>
 
 
 <article itemscope itemtype="http://schema.org/BlogPosting" class="container">
@@ -452,7 +457,7 @@ styles:
       <%- lazyImage({
         src: movie.imageSrc,
         alt: `${movie.name} movie poster`,
-        classString: 'cover',
+        classes: ['cover'],
         }); %>
       <div class="details">
         <h2 class="h3">
@@ -462,7 +467,7 @@ styles:
           <%- movie.description %>
         </p>
         <div class="links">
-          <%- externalLink('IMDb Page', {
+          <%- inlineLink('IMDb Page', {
             href: `https://www.imdb.com/title/${movie.imdb.id}`,
           }); %>
         </div>

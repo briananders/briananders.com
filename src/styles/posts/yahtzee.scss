@@ -13,8 +13,9 @@ ul li {
   .game-container {
     @include left-margins;
     display: grid;
-    gap: $s2;
-    margin-top: $s6;
+    justify-content: start;
+    gap: space(2);
+    margin-top: space(6);
 
     label {
       @include type--body;
@@ -56,7 +57,7 @@ ul li {
     display: grid;
     justify-content: center;
     grid-template-columns: repeat(5, 1fr);
-    gap: $s2;
+    gap: space(2);
 
     button {
       @include button-link;
@@ -83,7 +84,7 @@ ul li {
   #score-board {
     display: grid;
     grid-template-columns: 1fr;
-    gap: $s2;
+    gap: space(6);
 
     @include mq($medium) {
       grid-template-columns: 1fr 1fr;

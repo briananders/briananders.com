@@ -3,17 +3,16 @@ title: "Documentaries"
 description: "I like documentaries"
 date: 2022-04-04
 priority: 0.8
+robots: false
 pageClasses:
   - 'recommendations documentaries'
 layout: base
 styles:
   - 'main'
   - 'recommendations/documentaries'
-scripts:
-  - 'recommendations/documentaries'
 ---
 
-<%- externalLink("My IMDb profile", { href: locals.imdb }); %>
+<%- inlineLink("My IMDb profile", { href: locals.imdb }); %>
 
 Split by genre
 

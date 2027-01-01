@@ -102,7 +102,7 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       align-items: center;
-      gap: $s6;
+      gap: space(3);
     }
   }
 }

@@ -1,24 +1,24 @@
-@import "system/utilities";
+@use "system/utilities" as *;
 
 .section-container {
   display: grid;
-  gap: $s10;
+  gap: space(10);
 
   img {
     grid-area: image;
     width: 100%;
-    margin-top: 9px;
+    margin-top: space(1.5);
     padding: 0;
     background: none;
 
     @include mq-max($medium) {
-      width: css-min(100%, 200px);
-      margin: 0 auto #{$s4};
+      width: css-min(100%, 12.5rem);
+      margin: 0 auto space(4);
     }
   }
 
   section {
-    padding: $s2;
+    padding: space(2);
     text-align: left;
     display: grid;
     grid-template-columns: 1fr;
@@ -28,11 +28,11 @@
       "title"
       "description"
       "links";
-    column-gap: $s10;
+    column-gap: space(10);
     margin-bottom: 0;
 
     @include mq($medium) {
-      grid-template-columns: css-min(25%, 200px) 1fr;
+      grid-template-columns: css-min(25%, 12.5rem) 1fr;
       grid-template-areas:
         "image title"
         "image description"
@@ -43,20 +43,16 @@
   h2 {
     text-align: left;
     grid-area: title;
-    margin-bottom: $s1;
+    margin-bottom: space(1);
   }
 
   p {
     grid-area: description;
-    margin-bottom: $s1;
+    margin-bottom: space(1);
   }
 
   .links {
     grid-area: links;
     line-height: 1.7;
-
-    a {
-      line-height: 27px;
-    }
   }
 }

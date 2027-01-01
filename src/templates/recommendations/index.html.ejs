@@ -3,13 +3,12 @@ title: "Recommendations"
 description: ""
 date: 2022-03-19
 priority: 0.8
+robots: false
 pageClasses:
   - 'recommendations index'
 layout: base
 styles:
   - 'main'
-  - 'recommendations/index'
-scripts:
   - 'recommendations/index'
 ---
 
@@ -32,7 +31,7 @@ scripts:
         <meta itemprop="author" content="Brian Anders"/>
         <meta itemprop="publisher" content="Brian Anders"/>
         <h2 itemprop="name" class="h3">
-          <%- link(noWidows(title), {
+          <%- link(title, {
             href: `/${url}`,
           }); %>
         </h2>
