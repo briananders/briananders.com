@@ -1,4 +1,8 @@
 const ready = require('../_modules/document-ready.ts');
+const { resumeAudio, unlockAudio } = require('../_modules/audio-unlock.ts') as {
+  resumeAudio: (context: AudioContext) => boolean;
+  unlockAudio: (context: AudioContext) => void;
+};
 
 let canvasContext!: CanvasRenderingContext2D;
 let canvas!: HTMLCanvasElement;
@@ -280,6 +284,11 @@ function createCircles(): void {
  * @returns {void}
  */
 function ding(position: number): void {
+  // A stopped context would queue tones and play them all at once when it resumes.
+  if (!resumeAudio(audioCtx)) {
+    return;
+  }
+
   const frequency = tones[position];
 
   const oscillator = audioCtx.createOscillator();
@@ -323,12 +332,8 @@ function setUpEvents(): void {
       return;
     }
     audioCtx = new AudioContextClass();
+    unlockAudio(audioCtx);
     draw();
-    // audioCtx.resume().then(() => {
-    // console.log('Playback resumed successfully');
-    // }).catch(error => {
-    // document.querySelector('debug').innerText += `\n\n${error.toString()}`;
-    // });
 
     playButton.style.display = 'none';
   });

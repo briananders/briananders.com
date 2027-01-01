@@ -18,13 +18,17 @@ interface Polyrhythm {
 /**
  * Loads the page and reports every stylesheet as loaded, which the script waits for.
  */
-async function loadPolyrhythm(t: TestContext, audioName = 'AudioContext'): Promise<Polyrhythm> {
+async function loadPolyrhythm(
+  t: TestContext,
+  audioName = 'AudioContext',
+  initialState = 'running',
+): Promise<Polyrhythm> {
   let audio: RecordingAudioContext[] = [];
   const page = await loadPage(t, {
     goldenPath: '/posts/polyrhythm/',
     script: 'posts/polyrhythm.ts',
     setup: (window) => {
-      audio = installWebAudio(window, audioName);
+      audio = installWebAudio(window, audioName, initialState);
     },
   });
   page.document.querySelectorAll('link[href*=".css"]').forEach((link) => loadStylesheet(page, link));
@@ -135,6 +139,38 @@ describe('polyrhythm', () => {
     assert.ok(heightAtBounce >= 22.5 && heightAtBounce < 24, 'touching the top edge');
     page.tick(100);
     assert.ok(Number(canvas.callsTo('arc').at(-CIRCLES)?.args[1]) > heightAtBounce);
+  });
+
+  test('unlocks suspended audio during the press, as iOS requires', async (t) => {
+    const { page, audio } = await loadPolyrhythm(t, 'AudioContext', 'suspended');
+    page.query('#play').click();
+    const [context] = audio;
+
+    assert.equal(context.resumes, 1);
+    assert.equal(context.state, 'running');
+    const [silence] = context.bufferSources;
+    assert.ok(silence.started);
+    assert.deepEqual(silence.outputs, [context.destination]);
+  });
+
+  test('skips tones while audio is interrupted and resumes for the next one', async (t) => {
+    const loaded = await loadPolyrhythm(t);
+    const { page, audio } = loaded;
+    page.query('#play').click();
+    const [context] = audio;
+    runUntilLeadTone(loaded, 1);
+    const tonesBefore = context.oscillators.length;
+    context.state = 'interrupted';
+    context.resumeError = new Error('a phone call holds the audio');
+    for (let step = 0; step < 400; step += 1) page.tick(STEP_MS);
+    await page.flush();
+
+    assert.ok(context.resumes > 0, 'keeps asking for audio back');
+    assert.equal(context.oscillators.length, tonesBefore, 'queues nothing to burst out later');
+
+    context.resumeError = null;
+    runUntilLeadTone(loaded, 2);
+    assert.equal(context.state, 'running');
   });
 
   test('falls back to the prefixed audio context', async (t) => {
