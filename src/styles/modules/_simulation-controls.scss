@@ -1,0 +1,50 @@
+@use "system/utilities" as *;
+
+// A centered, wrapping row of inline slider, checkbox and button controls
+// above a simulation canvas. Each slider takes a full row under its
+// "Name: value" text, so its track is as long as the page allows and doesn't
+// shift under the pointer when the value gets wider.
+// Used by /posts/pendulum-wave/ and /posts/polyrhythm/ with the
+// `playback-controls` partial.
+@mixin simulation-controls {
+  // Matches the 768px canvas below, so the controls line up with it.
+  max-width: space(128);
+  margin-bottom: space(6);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  @include left-margins;
+
+  label {
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    padding: unset;
+    gap: space(1);
+  }
+
+  label:has(input[type=range]) {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+
+  input[type=range] {
+    flex: 1 0 100%;
+    min-width: 0;
+  }
+
+  button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  input[type=checkbox] {
+    margin-right: space(1);
+  }
+
+  > * {
+    display: block;
+    margin: 0 space(2) space(2);
+  }
+}

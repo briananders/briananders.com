@@ -1,4 +1,5 @@
 @use "system/utilities" as *;
+@use "modules/simulation-controls" as *;
 
 .posts.pendulum-wave {
 
@@ -26,32 +27,6 @@
   }
 
   form {
-    margin-bottom: space(6);
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    @include left-margins;
-
-    label {
-      white-space: nowrap;
-      display: flex;
-      align-items: center;
-      padding: unset;
-      gap: space(1);
-    }
-
-    input[type=range] {
-      width: 120px;
-    }
-
-    input[type=checkbox] {
-      margin-right: space(1);
-    }
-
-    > * {
-      display: block;
-      margin: 0 space(2) space(2);
-    }
+    @include simulation-controls;
   }
 }

@@ -1,5 +1,9 @@
 const ready = require('../_modules/document-ready.ts');
+const { unlockAudio } = require('../_modules/audio-unlock.ts') as {
+  unlockAudio: (context: AudioContext) => void;
+};
 const windowResize = require('../_modules/window-resize.ts');
+const { bindPlaybackControls, transpose } = require('../_modules/playback-controls.ts');
 
 const WIDTH = 1000;
 const HEIGHT = 1000;
@@ -49,7 +53,10 @@ let ctx!: CanvasRenderingContext2D;
 let paused = false;
 let time = 0;
 let lastTimestamp: number | null = null;
+// Set from the speed and pitch sliders (see _modules/playback-controls.ts).
+// Speed scales the one clock every pendulum reads, so their period ratios hold.
 let speed = 0.2;
+let pitch = 0;
 let numPendulums = 15;
 let trails = false;
 let animationId: number | null = null;
@@ -63,8 +70,6 @@ let pauseButton!: HTMLButtonElement;
 let resetButton!: HTMLButtonElement;
 let countSlider!: HTMLInputElement;
 let countOutput!: HTMLElement;
-let speedSlider!: HTMLInputElement;
-let speedOutput!: HTMLElement;
 let trailsCheckbox!: HTMLInputElement;
 
 // Track previous bob X positions for crossing detection
@@ -338,7 +343,7 @@ function checkCrossings(): void {
       // Crossed center line if previous and current are on opposite sides
       if ((prev < CENTER_X && currentX >= CENTER_X)
         || (prev > CENTER_X && currentX <= CENTER_X)) {
-        playTone(getTone(i), i);
+        playTone(transpose(getTone(i), pitch), i);
         pulseRemaining[i] = PULSE_DURATION;
       }
     }
@@ -469,15 +474,7 @@ function startWithAudio(): void {
   // which may never resolve on some iOS versions
   buildAudioGraph();
 
-  // iOS Safari: play a silent buffer to unlock, then resume
-  const unlock = audioCtx.createBuffer(1, 1, audioCtx.sampleRate);
-  const src = audioCtx.createBufferSource();
-  src.buffer = unlock;
-  src.connect(audioCtx.destination);
-  src.start(0);
-  if (audioCtx.state !== 'running') {
-    audioCtx.resume();
-  }
+  unlockAudio(audioCtx);
 
   startButton.style.display = 'none';
   startAnimation();
@@ -498,9 +495,9 @@ function addEventListeners(): void {
     pulseRemaining = [];
   });
 
-  speedSlider.addEventListener('input', () => {
-    speed = parseFloat(speedSlider.value);
-    speedOutput.textContent = `${speed}x`;
+  bindPlaybackControls({
+    onSpeedChange: (value: number) => { speed = value; },
+    onPitchChange: (value: number) => { pitch = value; },
   });
 
   trailsCheckbox.addEventListener('change', () => {
@@ -523,8 +520,6 @@ function initialize(): void {
   const resetButtonEl = document.getElementById('reset-button') as HTMLButtonElement | null;
   const countSliderEl = document.getElementById('pendulum-count') as HTMLInputElement | null;
   const countOutputEl = document.getElementById('pendulum-count-value');
-  const speedSliderEl = document.getElementById('speed') as HTMLInputElement | null;
-  const speedOutputEl = document.getElementById('speed-value');
   const trailsCheckboxEl = document.getElementById('trails') as HTMLInputElement | null;
 
   if (
@@ -534,8 +529,6 @@ function initialize(): void {
     || !resetButtonEl
     || !countSliderEl
     || !countOutputEl
-    || !speedSliderEl
-    || !speedOutputEl
     || !trailsCheckboxEl
   ) {
     return;
@@ -553,8 +546,6 @@ function initialize(): void {
   resetButton = resetButtonEl;
   countSlider = countSliderEl;
   countOutput = countOutputEl;
-  speedSlider = speedSliderEl;
-  speedOutput = speedOutputEl;
   trailsCheckbox = trailsCheckboxEl;
 
   setCanvasDimensions();

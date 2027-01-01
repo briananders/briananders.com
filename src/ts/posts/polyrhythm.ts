@@ -1,8 +1,18 @@
 const ready = require('../_modules/document-ready.ts');
+const { resumeAudio, unlockAudio } = require('../_modules/audio-unlock.ts') as {
+  resumeAudio: (context: AudioContext) => boolean;
+  unlockAudio: (context: AudioContext) => void;
+};
+const { bindPlaybackControls, transpose } = require('../_modules/playback-controls.ts');
 
 let canvasContext!: CanvasRenderingContext2D;
 let canvas!: HTMLCanvasElement;
 let playButton!: HTMLButtonElement;
+let pauseButton!: HTMLButtonElement;
+let resetButton!: HTMLButtonElement;
+
+// The next scheduled frame, or null while the simulation isn't running.
+let frameTimer: number | null = null;
 
 const circles: Circle[] = [];
 const WIDTH = 1000;
@@ -31,6 +41,10 @@ const tones = [
 ];
 
 let audioCtx!: AudioContext;
+
+// Set from the speed and pitch sliders (see _modules/playback-controls.ts).
+let speed = 1;
+let pitch = 0;
 
 /**
  * Color generator helper for computing gradient color shades and flash-to-white highlight colors.
@@ -170,19 +184,24 @@ class Circle {
      * @returns {void}
      */
     this.update = () => {
-      if ((y + velocity) - radius < 0) {
-        y = Math.abs(y + velocity - radius) + radius;
+      // Every ball's step is scaled by the same factor, which stretches the
+      // whole timeline evenly: the ratios between bounce intervals, and so
+      // the polyrhythm, survive any speed change, even mid-flight.
+      const step = velocity * speed;
+
+      if ((y + step) - radius < 0) {
+        y = Math.abs(y + step - radius) + radius;
         velocity = Math.abs(velocity);
         this.ding = Date.now();
         ding(position);
-      } else if ((y + velocity + radius) > canvas.height) {
-        y = (canvas.height - radius) - ((radius + y + velocity) % canvas.height);
+      } else if ((y + step + radius) > canvas.height) {
+        y = (canvas.height - radius) - ((radius + y + step) % canvas.height);
         // math
         velocity = 0 - Math.abs(velocity);
         this.ding = Date.now();
         ding(position);
       } else {
-        y += velocity;
+        y += step;
       }
     };
 
@@ -247,7 +266,7 @@ function draw(): void {
   update();
   drawCanvas();
 
-  window.setTimeout(draw, 1000 / 240);
+  frameTimer = window.setTimeout(draw, 1000 / 240);
 
   // document.querySelector('debug').innerText += audioCtx.state.toString();
 }
@@ -280,7 +299,12 @@ function createCircles(): void {
  * @returns {void}
  */
 function ding(position: number): void {
-  const frequency = tones[position];
+  // A stopped context would queue tones and play them all at once when it resumes.
+  if (!resumeAudio(audioCtx)) {
+    return;
+  }
+
+  const frequency = transpose(tones[position], pitch);
 
   const oscillator = audioCtx.createOscillator();
   oscillator.type = 'sine';
@@ -312,6 +336,60 @@ function clear(): void {
 }
 
 /**
+ * Freezes the simulation. Notes already sounding fade out on their own.
+ *
+ * @returns {void}
+ */
+function pause(): void {
+  if (frameTimer !== null) {
+    window.clearTimeout(frameTimer);
+    frameTimer = null;
+  }
+  pauseButton.textContent = 'Play';
+}
+
+/**
+ * Continues a paused simulation from where it stopped.
+ *
+ * @returns {void}
+ */
+function resume(): void {
+  // Wake audio inside the press: iOS may have suspended it while paused.
+  resumeAudio(audioCtx);
+  pauseButton.textContent = 'Pause';
+  draw();
+}
+
+/**
+ * Switches between paused and running.
+ *
+ * @returns {void}
+ */
+function togglePause(): void {
+  if (frameTimer === null) {
+    resume();
+  } else {
+    pause();
+  }
+}
+
+/**
+ * Returns every circle to its starting position. A running simulation carries
+ * on from there; a paused one stays paused. Speed and pitch keep their values.
+ *
+ * @returns {void}
+ */
+function resetSimulation(): void {
+  circles.length = 0;
+  createCircles();
+
+  if (frameTimer === null) {
+    clear();
+    drawCanvas();
+  }
+}
+
+/**
  * Binds UI click event listeners, such as the play button to start audio context.
  *
  * @returns {void}
@@ -323,15 +401,16 @@ function setUpEvents(): void {
       return;
     }
     audioCtx = new AudioContextClass();
+    unlockAudio(audioCtx);
     draw();
-    // audioCtx.resume().then(() => {
-    // console.log('Playback resumed successfully');
-    // }).catch(error => {
-    // document.querySelector('debug').innerText += `\n\n${error.toString()}`;
-    // });
 
     playButton.style.display = 'none';
+    pauseButton.disabled = false;
+    resetButton.disabled = false;
   });
+
+  pauseButton.addEventListener('click', togglePause);
+  resetButton.addEventListener('click', resetSimulation);
 }
 
 /**
@@ -342,7 +421,9 @@ function setUpEvents(): void {
 function initialize(): void {
   const canvasEl = document.getElementById('canvas') as HTMLCanvasElement | null;
   const playButtonEl = document.getElementById('play') as HTMLButtonElement | null;
-  if (!canvasEl || !playButtonEl) {
+  const pauseButtonEl = document.getElementById('pause-button') as HTMLButtonElement | null;
+  const resetButtonEl = document.getElementById('reset-button') as HTMLButtonElement | null;
+  if (!canvasEl || !playButtonEl || !pauseButtonEl || !resetButtonEl) {
     return;
   }
 
@@ -354,12 +435,19 @@ function initialize(): void {
   canvas = canvasEl;
   canvasContext = context;
   playButton = playButtonEl;
+  pauseButton = pauseButtonEl;
+  resetButton = resetButtonEl;
 
   setCanvasDimensions();
 
   createCircles();
 
   setUpEvents();
+
+  bindPlaybackControls({
+    onSpeedChange: (value: number) => { speed = value; },
+    onPitchChange: (value: number) => { pitch = value; },
+  });
 }
 
 ready.all(initialize);
