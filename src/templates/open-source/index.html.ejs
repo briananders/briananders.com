@@ -1,0 +1,113 @@
+---
+title: "Open Source"
+altTitle: "Open Source"
+description: "Browser extensions, native macOS apps, editor tools, and Node.js packages I build and maintain in the open."
+metaDescription: "Open source macOS apps, browser extensions, VS Code tools, and Node.js CLI packages built by Brian Anders."
+date: 2026-12-03
+priority: 0.9
+pageClasses:
+  - 'open-source'
+  - 'index'
+ogImage:
+  selector: '.os-grid'
+  alt: 'Open source project cards for Copy Tab URLs, GIF Factory, Glitch Art Factory, Pageweight, Sublime Duplicate Text, Two Way Merge, and VideoOptim'
+  position: 'top'
+  width: 1100
+layout: base
+styles:
+  - 'main'
+  - 'open-source/index'
+---
+
+<%
+  const projects = getOpenSourceProjects();
+%>
+
+<section class="os-directory" aria-labelledby="os-projects-heading">
+  <div class="content">
+    <header class="os-directory__header">
+      <div>
+        <h2 id="os-projects-heading">Projects</h2>
+        <p class="os-directory__meta text-muted">
+          <%= projects.length %> active repositories &middot; Local-first tools, zero cloud lock-in
+        </p>
+      </div>
+    </header>
+
+    <ul class="os-grid" role="list">
+      <% projects.forEach(({ url, data }) => {
+        const summary = data.projectSummary || data.metaDescription || data.description;
+      %>
+        <li class="os-grid__item">
+          <article class="card os-card">
+            <header class="os-card__header">
+              <% if (data.projectIcon) { %>
+                <div class="os-card__icon">
+                  <%- lazyImage({
+                    src: data.projectIcon,
+                    alt: data.projectIconAlt || `${data.title} icon`,
+                    lazy: false,
+                  }); %>
+                </div>
+              <% } %>
+              <div class="os-card__titles">
+                <% if (data.projectCategory) { %>
+                  <p class="os-card__category"><%= data.projectCategory %></p>
+                <% } %>
+                <h3 class="os-card__title">
+                  <a href="/<%= url %>" class="os-card__primary-link"><%= data.title %></a>
+                </h3>
+              </div>
+            </header>
+
+            <p class="os-card__summary"><%= summary %></p>
+
+            <div class="os-card__footer">
+              <span class="os-card__cta">Explore &rarr;</span>
+              <div class="os-card__links">
+                <% if (data.packageUrl && data.packageLabel) { %>
+                  <a
+                    href="<%= data.packageUrl %>"
+                    class="inline-link os-card__ext-link"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    <%= data.packageLabel %><span class="sr-only"> for <%= data.title %></span>
+                  </a>
+                <% } %>
+                <% if (data.repoUrl) { %>
+                  <a
+                    href="<%= data.repoUrl %>"
+                    class="inline-link os-card__ext-link"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    GitHub<span class="sr-only"> repository for <%= data.title %></span>
+                  </a>
+                <% } %>
+              </div>
+            </div>
+          </article>
+        </li>
+      <% }); %>
+    </ul>
+  </div>
+</section>
+
+<section class="os-more">
+  <div class="content">
+    <div class="card os-footer-note">
+      <div>
+        <h2>More on GitHub</h2>
+        <p>
+          Every repository includes automated test suites, build scripts, and full source code. Browse all public repositories and older experiments on my GitHub profile.
+        </p>
+      </div>
+      <%- link('Visit GitHub profile', {
+        href: locals.github,
+        class: 'button button-link primary',
+        external: true,
+      }); %>
+    </div>
+  </div>
+</section>

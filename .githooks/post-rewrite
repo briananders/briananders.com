@@ -1,0 +1,6 @@
+#!/bin/sh
+# Prints test coverage after a pull that rebased local commits. Git runs
+# post-merge for every other kind of pull.
+
+. "$(dirname "$0")/_common.sh"
+report_pull_coverage
